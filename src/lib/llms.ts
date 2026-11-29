@@ -1,4 +1,4 @@
-import { aboutMarkdown } from '../app/about/content';
+import { aboutMarkdown } from '../app/(site)/about/content';
 import type { BlogPost } from './posts';
 import { getPublishedPostBySlug, getPublishedPosts } from './posts';
 import { siteConfig } from './site';

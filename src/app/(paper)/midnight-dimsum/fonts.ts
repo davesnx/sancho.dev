@@ -8,12 +8,12 @@ export const obelMono = localFont({
   display: 'swap',
   src: [
     {
-      path: '../../../public/fonts/ObelMono-VF.woff2',
+      path: '../../../../public/fonts/ObelMono-VF.woff2',
       style: 'normal',
       weight: '100 900',
     },
     {
-      path: '../../../public/fonts/ObelMono-Italic-VF.woff2',
+      path: '../../../../public/fonts/ObelMono-Italic-VF.woff2',
       style: 'italic',
       weight: '100 900',
     },

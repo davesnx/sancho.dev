@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
 
-import { SiteShell } from '@/components/site-shell';
 import { siteConfig } from '@/site';
 import { displayFont, monoFont, sansFont } from './fonts';
 import './style.linaria.global';
@@ -50,9 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       data-scroll-behavior="smooth"
     >
       <body>
-        <AppThemeProvider>
-          <SiteShell>{children}</SiteShell>
-        </AppThemeProvider>
+        <AppThemeProvider>{children}</AppThemeProvider>
         <Script src="https://analytics.ahrefs.com/analytics.js" data-key="WYD3C2CIc2LhLVMbTIbRyQ" async />
       </body>
     </html>

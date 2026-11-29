@@ -6,7 +6,7 @@ import { transformSync } from 'esbuild';
 import * as React from 'react';
 
 const { createElement: element, Fragment } = React;
-const source = transformSync(readFileSync(new URL('../src/app/about/content.ts', import.meta.url), 'utf8'), {
+const source = transformSync(readFileSync(new URL('../src/app/(site)/about/content.ts', import.meta.url), 'utf8'), {
   loader: 'ts',
   format: 'cjs',
 }).code;
