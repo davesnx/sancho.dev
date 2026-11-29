@@ -252,9 +252,9 @@ export default function MidnightDimsumPage() {
       <figure style={{ margin: 0 }}>
         <Teaser />
         <figcaption className={teaserCaptionClass}>
-          Midnight Dimsum turns a white screenshot into one that belongs on a dark page. The paper becomes the page
-          background, the text turns grey, coloured marks keep their hue, and the photo is dimmed to the page’s level.
-          Both panels are drawn and computed in your browser.
+          Midnight Dimsum turns a white screenshot into one that belongs on a dark page. The white background becomes
+          the page background, the text turns grey, coloured marks keep their hue, and the photo is dimmed to the page’s
+          level. Both panels are drawn and computed in your browser.
         </figcaption>
       </figure>
 
@@ -269,8 +269,7 @@ export default function MidnightDimsumPage() {
           flat light page touching the image border and the ink on it, and inverts them into the page’s own background
           and text colours. Everything else is dimmed by one gain per image, so that its highlights land at the page’s
           white level. On the same corpus the median image ends up at 0.4 times the page’s mean brightness, and nine in
-          ten at 1.4 times or less. It runs in a browser worker, as a 114 KB
-          WebAssembly module with no dependencies.
+          ten at 1.4 times or less. It runs in a browser worker, as a 114 KB WebAssembly module with no dependencies.
         </p>
       </section>
 
@@ -290,12 +289,12 @@ export default function MidnightDimsumPage() {
         </p>
         <h3>2. Invert them into the page’s range</h3>
         <p>
-          Paper becomes the page background, and neutral ink becomes light grey, capped at #999 (white under CSS{' '}
-          <code>brightness(.6)</code>) rather than full white. The inversion works on OKLab lightness with Ottosson’s
-          toe, so mid-tones keep their place, and it keeps hue. Coloured pixels such as links, highlights and red marks
-          keep their own lightness instead of turning darker and muddier, and none of their channels may exceed the
-          text’s level. That last rule comes from the iOS red filter: only the red channel reaches the eye, and a vivid
-          red dot was 3.4 times as bright as the text through it.
+          The light background becomes the page’s background, and neutral ink becomes light grey, capped at #999 (white
+          under CSS <code>brightness(.6)</code>) rather than full white. The inversion works on OKLab lightness with
+          Ottosson’s toe, so mid-tones keep their place, and it keeps hue. Coloured pixels such as links, highlights and
+          red marks keep their own lightness instead of turning darker and muddier, and none of their channels may
+          exceed the text’s level. That last rule comes from the iOS red filter: only the red channel reaches the eye,
+          and a vivid red dot was 3.4 times as bright as the text through it.
         </p>
         <h3>3. Dim everything else</h3>
         <p>
@@ -367,8 +366,8 @@ export default function MidnightDimsumPage() {
             dimmed. Page-like screenshots stayed grey blocks.
           </li>
           <li>
-            <strong>0.0.1</strong>, “night”: paper and ink are inverted into the page’s range, and photos are dimmed by
-            a gain.
+            <strong>0.0.1</strong>, “night”: the light background and the ink are inverted into the page’s range, and
+            photos are dimmed by a gain.
           </li>
         </ul>
       </section>

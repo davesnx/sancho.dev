@@ -87,7 +87,7 @@ export default function MidnightDimsumLayout({ children }: { children: React.Rea
           Midnight Dimsum
         </Link>
         <nav className={navClass} aria-label="Midnight Dimsum">
-          <Link href="/midnight-dimsum">Paper</Link>
+          <Link href="/midnight-dimsum">Overview</Link>
           <Link href="/midnight-dimsum/playground">Playground</Link>
           <ThemeToggle />
         </nav>
