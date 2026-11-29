@@ -1,21 +1,16 @@
 import localFont from 'next/font/local';
 
-// Obel Mono (SIL OFL 1.1, https://typographic.systems/obel-mono), v1.004.
-// Declared here, not in src/app/fonts.ts, so only /midnight-dimsum
-// preloads and downloads it.
-export const obelMono = localFont({
-  variable: '--font-obel-mono',
+// Paper Mono 1.0 (SIL OFL 1.1, https://paper.design/mono), variable weight
+// 100-800, github.com/paper-design/paper-mono at 74fc553. Declared here,
+// not in src/app/fonts.ts, so only /midnight-dimsum preloads and downloads it.
+export const paperMono = localFont({
+  variable: '--font-paper-mono',
   display: 'swap',
   src: [
     {
-      path: '../../../../public/fonts/ObelMono-VF.woff2',
+      path: '../../../../public/fonts/PaperMono-wght.woff2',
       style: 'normal',
-      weight: '100 900',
-    },
-    {
-      path: '../../../../public/fonts/ObelMono-Italic-VF.woff2',
-      style: 'italic',
-      weight: '100 900',
+      weight: '100 800',
     },
   ],
   fallback: ['JetBrains Mono', 'ui-monospace', 'monospace'],

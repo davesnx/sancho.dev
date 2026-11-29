@@ -5,14 +5,14 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import breakpoints from '@/theme/constants';
 import fonts from '@/theme/fonts';
 import { colors } from '@/theme/theme';
-import { obelMono } from './fonts';
+import { paperMono } from './fonts';
 
-// Body text and code on these pages use Obel Mono: the subtree points both
+// Body text and code on these pages use Paper Mono: the subtree points both
 // site font variables at it.
 const rootClass = css`
-  --font-sans: var(--font-obel-mono);
-  --font-mono: var(--font-obel-mono);
-  font-family: var(--font-obel-mono);
+  --font-sans: var(--font-paper-mono);
+  --font-mono: var(--font-paper-mono);
+  font-family: var(--font-paper-mono);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -81,7 +81,7 @@ const footerClass = css`
 
 export default function MidnightDimsumLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${obelMono.variable} ${rootClass}`}>
+    <div className={`${paperMono.variable} ${rootClass}`}>
       <header className={`${columnClass} ${headerClass}`}>
         <Link href="/midnight-dimsum" className={brandClass}>
           Midnight Dimsum
