@@ -1,0 +1,117 @@
+---
+title: "Midnight Dimsum: dimming bright images on dark pages"
+description: "A white screenshot is the brightest thing in a dark feed. How to make it belong on the page: invert its text zones into the page's colours and dim the rest to the page's level."
+publishedAt: "2026-11-30"
+published: false
+tags:
+  - "Images"
+  - "Rust"
+  - "WebAssembly"
+---
+
+import { Demo } from '@/components/midnight-dimsum/demo-lazy';
+
+Dark themes stop at the images. A screenshot of a white web page, a chart or a meme is often the brightest thing in a dark feed: on a corpus of 192 images from Reddit and Hacker News, shown on X’s lights-out page, the median image has 3.8 times the mean brightness of the page around it, and one in ten 11 times or more. Dimming every image by the same amount leaves white screenshots as grey slabs, and inverting them turns photos into negatives.
+
+Midnight Dimsum treats the two kinds of content in an image separately. It finds the text zones, a flat light page touching the image border and the ink on it, and inverts them into the page’s own background and text colours. Everything else is dimmed by one gain per image, so that its highlights land at the page’s white level. On the same corpus the median image ends up at 0.4 times the page’s mean brightness, and nine in ten at 1.4 times or less. It runs in a browser worker, as a 122 KB WebAssembly module with no dependencies.
+
+<Demo />
+
+Drop, paste or choose a bright image in the demo above. It is dimmed in your browser and never uploaded.
+
+## The bench
+
+Where Midnight Dimsum is tuned: 204 real feed images, every transform side by side, a night-mode feed and the metrics behind each version. It opens with the code.
+
+## Solution
+
+Every step is relative to the page the image sits on, because the eye is adapted to that page. The page is two colours: its background and its text.
+
+### 1. Find the text zones
+
+A text zone is the flat, light, near-neutral region connected to the image border, plus the ink it carries. It counts only when most of it sits at one lightness and it holds dark ink, so snow, clouds and blown-out sky, which are light and touch the border too, stay photos. White enclosed by a flat graphic, like the inside of a ring diagram, is page as well, as long as it is one area covering at least 1 % of the image; white letters on a cartoon stay with the cartoon. Flat one-colour marks on the page, such as chart bars, badges and avatar discs, count as ink whatever their size, so bars of one colour come out in one colour.
+
+### 2. Invert them into the page’s range
+
+The light background becomes the page’s background, and neutral ink becomes light grey, capped at #999 (white under CSS `brightness(.6)`) rather than full white. The inversion works on OKLab lightness with Ottosson’s toe, so mid-tones keep their place, and it keeps hue. Coloured pixels such as links, highlights and red marks keep their own lightness instead of turning darker and muddier, and none of their channels may exceed the text’s level. That last rule comes from the iOS red filter: only the red channel reaches the eye, and a vivid red dot was 3.4 times as bright as the text through it.
+
+### 3. Dim everything else
+
+Photos inside the page, and whole images without one, get one gain per image in linear light. The gain maps the image’s 99th-percentile luminance to a white level that falls from `brightness(.6)` to `brightness(.4)` as the share of light pixels goes from 30 % to 90 %, so a pale photo with no pure white is dimmed hard too. A soft shoulder then caps the brightest channel at the same level, which changes 2.4 % of the pixels in the median photo.
+
+### 4. Join the two
+
+Within 2 px of a boundary between page and photo, each pixel takes whichever treatment is darker, so no light seam shows where an inverted page meets a dimmed photo.
+
+## Prior work
+
+- [Chromium Auto Dark Mode](https://source.chromium.org/chromium/chromium/src/+/main:third_party/blink/renderer/platform/graphics/dark_mode_image_classifier.cc) classifies images up to 64×64 CSS px with a decision tree and a small network, and inverts HSL lightness in linear light. Larger images are never touched.
+- [Android Force Dark](https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/libs/hwui/CanvasTransform.cpp) inverts a bitmap only when its palette is light and nearly monochrome. Photos are never processed.
+- [Dark Reader](https://github.com/darkreader/darkreader/blob/main/src/inject/dynamic-theme/image.ts) looks at CSS background images only, and inverts or hides the light ones. Its dynamic mode leaves `<img>` elements alone.
+- [Apple Smart Invert](https://developer.apple.com/documentation/uikit/uiview/accessibilityignoresinvertcolors) skips images and video by element type, without looking at their content.
+
+## Citation
+
+```bibtex
+@misc{sancho2026midnightdimsum,
+  title        = {Midnight Dimsum: Dimming Bright Images on Dark Pages},
+  author       = {Sancho, David},
+  year         = {2026},
+  note         = {Version 0.1.0},
+  howpublished = {\url{https://sancho.dev/blog/midnight-dimsum}}
+}
+```
+
+{/* REVIEW (David): the narrative outline from .workplace/plans/midnight-dimsum-post_PLAN.md,
+section 1, copied verbatim. Not rendered, and stripped from the llms text. Move what you want
+into the post above, then delete this comment.
+
+1. **The moment.** It's 1 am, brightness all the way down, red filter on,
+   and a white screenshot wakes you up. One before/after pair (public
+   demo set) above the fold.
+2. **Why the phone can't fix it.**
+   - iOS has no overlays and no compositor hook.
+   - Smart Invert skips images on purpose; Classic Invert turns photos
+     into negatives.
+   - What Android allows.
+   - Link to the session notes in the research doc.
+3. **What already exists.**
+   - Chromium Auto Dark Mode never touches images over 64 px.
+   - Android Force Dark and Dark Reader barely touch images; the code
+     paths are linked.
+4. **The bench.**
+   - 192 real feed images, 119 picks by hand.
+   - Screenshot of the grid; "distance to pick" as the score.
+5. **Four versions, each wrong in an instructive way.**
+   - **0.0.1:** inverting made text glare.
+   - **0.0.2:** dimming only the whites left grey slabs.
+   - **0.0.3:** inverting the text zones and dimming on top worked.
+   - **0.1.0** fixed four things, each with a figure:
+     - ring diagrams;
+     - letters on a cartoon;
+     - the red dot (the red filter passes only the red channel: 3.4×
+       brighter than the text);
+     - the seam lines, debugged at 6× zoom.
+   - Numbers from `docs/evaluation.md`.
+6. **How to use it.**
+   - Chrome extension (when it exists).
+   - CLI: `dimsum in.png -o out.png`.
+   - Node/Bun: `import { process } from "midnight-dimsum"`.
+   - Swift and Kotlin libraries.
+   - Link to the landing page and its playground
+     (`sancho.dev/midnight-dimsum`).
+7. **This site uses it.** Toggle the theme on this post and the images
+   change (section 2 below). Show the build script.
+8. **What's next.** Shiori, Android overlay, open questions (GIFs, video).
+
+Embed the explainer video near the top: `<video>` with poster and
+captions, through a small MDX component. Check how the existing MDX
+components handle media first.
+
+### Evidence to gather
+
+From midnight-dimsum: `docs/images/*` (rendered from the public demo
+set before publishing, not the corpus; decision 15), `docs/evaluation.md`,
+`CHANGES.md`, and the debug zooms (`.workplace/debug/zoom-seams*.png`,
+re-rendered on demo images).
+*/}
