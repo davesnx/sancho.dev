@@ -79,69 +79,92 @@ const groupLabelClass = css`
   letter-spacing: 0.02em;
 `;
 
+const dockWrapClass = css`
+  position: relative;
+  padding-bottom: 44px;
+`;
+
+// A macOS-style dock floating over the bottom of both phones.
 const feedClass = css`
-  border: 0;
-  padding: 0;
-  min-width: 0;
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 3;
   display: flex;
-  justify-content: center;
-  gap: clamp(8px, 3vw, 28px);
-  margin: 40px auto 0;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px 14px;
+  min-width: 0;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 26px;
+  background: rgb(40 40 44 / 0.55);
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow:
+    0 20px 40px -16px rgb(0 0 0 / 0.7),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
 
   button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    padding: 10px;
-    border: 0;
-    border-radius: 16px;
-    background: transparent;
-    color: ${colors.textSecondary};
-    font: inherit;
-    font-size: ${fonts.fontSizeN2};
-    cursor: pointer;
-    transition:
-      color 200ms ease-out,
-      background 200ms ease-out;
-  }
-
-  span[data-icon] {
+    position: relative;
     display: block;
-    width: 64px;
-    height: 64px;
-    filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.45));
-    transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+    width: 58px;
+    height: 58px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    transform-origin: 50% 100%;
+    transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.45));
   }
 
-  button:hover span[data-icon] {
-    transform: translateY(-3px);
+  button:hover {
+    transform: translateY(-6px) scale(1.12);
   }
 
-  button[aria-pressed='true'] {
-    color: ${colors.textAccent};
-    background: ${colors.backgroundSecondary};
+  button::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -9px;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.85);
+    opacity: 0;
+    transition: opacity 200ms ease-out;
   }
 
-  button[aria-pressed='false'] span[data-icon] {
-    opacity: 0.55;
+  button[aria-pressed='true']::after {
+    opacity: 1;
   }
 
   button:focus-visible {
     outline: 2px solid ${colors.textAccent};
-    outline-offset: 2px;
+    outline-offset: 4px;
+    border-radius: 14px;
   }
 
   @media (max-width: ${breakpoints.mobile.width}px) {
-    span[data-icon] {
-      width: 48px;
-      height: 48px;
+    gap: 6px;
+    padding: 8px 9px 12px;
+    border-radius: 20px;
+
+    button {
+      width: 42px;
+      height: 42px;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    span[data-icon] {
+    button {
       transition: none;
+    }
+
+    button:hover {
+      transform: none;
     }
   }
 `;
@@ -417,19 +440,27 @@ const errorClass = css`
   color: #ff6b6b;
 `;
 
-function Thumb({ draw }: { draw: () => ImageData }) {
+function Thumb({ load }: { load: () => Promise<ImageData> }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const image = draw();
-    const full = new OffscreenCanvas(image.width, image.height);
-    full.getContext('2d')?.putImageData(image, 0, 0);
-    const scale = 240 / image.width;
-    canvas.width = 240;
-    canvas.height = Math.round(image.height * scale);
-    canvas.getContext('2d')?.drawImage(full, 0, 0, canvas.width, canvas.height);
-  }, [draw]);
+    let live = true;
+    load().then(
+      (image) => {
+        const canvas = ref.current;
+        if (!canvas || !live) return;
+        const full = new OffscreenCanvas(image.width, image.height);
+        full.getContext('2d')?.putImageData(image, 0, 0);
+        const scale = 240 / image.width;
+        canvas.width = 240;
+        canvas.height = Math.round(image.height * scale);
+        canvas.getContext('2d')?.drawImage(full, 0, 0, canvas.width, canvas.height);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [load]);
   return <canvas ref={ref} aria-hidden />;
 }
 
@@ -461,44 +492,49 @@ export function Demo() {
 
       <div className={stageClass}>
         <div>
-          <div className={phonesClass}>
-            <figure style={{ margin: 0 }}>
-              <figcaption className={phoneCaptionClass}>{app.name}, dark mode</figcaption>
-              <Phone
-                app={app}
-                image={source?.image ?? null}
-                filter={filter}
-                label={`${app.name} in dark mode with a white image, as it is today`}
-              />
-            </figure>
-            <figure style={{ margin: 0 }}>
-              <figcaption className={phoneCaptionClass}>
-                <strong>+ Midnight Dimsum</strong>
-              </figcaption>
-              <Phone
-                app={app}
-                image={result?.image ?? source?.image ?? null}
-                pending={pending}
-                filter={filter}
-                label={`${app.name} in dark mode with the same image after Midnight Dimsum`}
-              />
-              <p className={statsClass} aria-live="polite" data-pending={pending ? 'true' : 'false'}>
-                {result ? describe(result.info, result.ms) : 'Dimming…'}
-              </p>
-            </figure>
-          </div>
-
-          <fieldset className={feedClass}>
-            <legend className={hiddenClass}>Feed</legend>
-            {APPS.map((a) => (
-              <button key={a.id} type="button" aria-pressed={a.id === app.id} onClick={() => setApp(a)}>
-                <span data-icon>
+          <div className={dockWrapClass}>
+            <div className={phonesClass}>
+              <figure style={{ margin: 0 }}>
+                <figcaption className={phoneCaptionClass}>{app.name}, dark mode</figcaption>
+                <Phone
+                  app={app}
+                  image={source?.image ?? null}
+                  filter={filter}
+                  label={`${app.name} in dark mode with a white image, as it is today`}
+                />
+              </figure>
+              <figure style={{ margin: 0 }}>
+                <figcaption className={phoneCaptionClass}>
+                  <strong>+ Midnight Dimsum</strong>
+                </figcaption>
+                <Phone
+                  app={app}
+                  image={result?.image ?? source?.image ?? null}
+                  pending={pending}
+                  filter={filter}
+                  label={`${app.name} in dark mode with the same image after Midnight Dimsum`}
+                />
+              </figure>
+            </div>
+            <fieldset className={feedClass}>
+              <legend className={hiddenClass}>Feed</legend>
+              {APPS.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  aria-pressed={a.id === app.id}
+                  aria-label={a.name}
+                  title={a.name}
+                  onClick={() => setApp(a)}
+                >
                   <AppIcon id={a.id} />
-                </span>
-                {a.name}
-              </button>
-            ))}
-          </fieldset>
+                </button>
+              ))}
+            </fieldset>
+          </div>
+          <p className={statsClass} aria-live="polite" data-pending={pending ? 'true' : 'false'}>
+            {result ? describe(result.info, result.ms) : 'Dimming…'}
+          </p>
         </div>
         <div className={controlsClass}>
           <span className={groupLabelClass}>Display, as on an iPhone at night</span>
@@ -529,7 +565,7 @@ export function Demo() {
       <fieldset className={samplesClass} aria-labelledby="md-try">
         {SAMPLES.map((s) => (
           <button key={s.id} type="button" aria-pressed={source?.id === s.id} onClick={() => pick(s.id)}>
-            <Thumb draw={s.draw} />
+            <Thumb load={s.load} />
             {s.name}
           </button>
         ))}

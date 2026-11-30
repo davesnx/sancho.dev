@@ -48,7 +48,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     dimmer.current = createDimmer();
     const first = SAMPLES[0];
-    if (first) setSource({ id: first.id, image: first.draw() });
+    first?.load().then((image) => setSource((cur) => cur ?? { id: first.id, image }));
     return () => dimmer.current?.close();
   }, []);
 
@@ -72,7 +72,10 @@ export function DemoProvider({ children }: { children: ReactNode }) {
 
   const pick = useCallback((id: string) => {
     const s = SAMPLES.find((x) => x.id === id);
-    if (s) setSource({ id: s.id, image: s.draw() });
+    s?.load().then(
+      (image) => setSource({ id: s.id, image }),
+      (e: Error) => setError(`Could not load the sample: ${e.message}`),
+    );
   }, []);
 
   const load = useCallback(async (blob: Blob | null | undefined) => {

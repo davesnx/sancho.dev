@@ -1,3 +1,5 @@
+import { decode } from './engine';
+
 // White screenshots drawn on a canvas: a post card with text, a link, a
 // bar chart and a photo-like gradient, and an article page. Drawn here so
 // the page ships no third-party images.
@@ -483,20 +485,10 @@ export function drawSnow(): ImageData {
   return img;
 }
 
-/** Grain like a photo's, from a seeded generator so every run is identical. */
-function grain(img: ImageData, amount: number, seed0: number) {
-  let seed = seed0;
-  for (let i = 0; i < img.data.length; i += 4) {
-    seed = (seed * 1103515245 + 12345) >>> 0;
-    const n = ((seed >>> 16) % (2 * amount + 1)) - amount;
-    for (let c = 0; c < 3; c++) img.data[i + c] = Math.max(0, Math.min(255, (img.data[i + c] ?? 0) + n));
-  }
-  return img;
-}
-
 /**
- * A four-panel rage-style comic with an original character: thick black line
- * art on white panels, lettering, and one big red face in the last panel.
+ * A four-panel rage-style comic with an original character: walking to bed in
+ * the dark, hitting the edge of the table, and the scream. Thick black line
+ * art on white panels, lettering, a yellow impact burst and one big red face.
  */
 export function drawRage(): ImageData {
   const [w, h] = [640, 640];
@@ -505,154 +497,173 @@ export function drawRage(): ImageData {
   c.fillRect(0, 0, w, h);
   c.lineCap = 'round';
   c.lineJoin = 'round';
-  const panels: [number, number][] = [
-    [12, 12],
-    [328, 12],
-    [12, 328],
-    [328, 328],
-  ];
   const size = 300;
-  const lines = ['Me: 1 am,', 'dark mode on', 'Scrolling...', 'so calm', 'Someone posts', 'a white page', '', ''];
-  panels.forEach(([x, y], k) => {
-    c.strokeStyle = '#111111';
+  const ink = '#111111';
+
+  const caption = (x: number, y: number, a: string, b = '') => {
+    c.fillStyle = ink;
+    c.font = sansFont(21, 700);
+    c.fillText(a, x + 14, y + 32);
+    if (b) c.fillText(b, x + 14, y + 58);
+  };
+
+  /** Round-headed figure; `eyes` is 'dot' or 'wide'. Feet at (fx, fy). */
+  const figure = (fx: number, fy: number, eyes: 'dot' | 'wide', stride: number) => {
+    c.strokeStyle = ink;
+    c.lineWidth = 5;
+    const hy = fy - 150;
+    c.beginPath();
+    c.arc(fx, hy, 30, 0, Math.PI * 2);
+    c.stroke();
+    c.fillStyle = ink;
+    for (const dx of [-10, 10]) {
+      c.beginPath();
+      if (eyes === 'dot') c.arc(fx + dx, hy - 4, 3.5, 0, Math.PI * 2);
+      else c.arc(fx + dx, hy - 4, 7, 0, Math.PI * 2);
+      if (eyes === 'dot') c.fill();
+      else c.stroke();
+    }
+    c.beginPath();
+    c.moveTo(fx, hy + 30);
+    c.lineTo(fx, fy - 60);
+    c.moveTo(fx, fy - 60);
+    c.lineTo(fx - stride, fy);
+    c.moveTo(fx, fy - 60);
+    c.lineTo(fx + stride, fy);
+    c.moveTo(fx, hy + 50);
+    c.lineTo(fx - 26, hy + 85);
+    c.moveTo(fx, hy + 50);
+    c.lineTo(fx + 26, hy + 85);
+    c.stroke();
+  };
+
+  /** A table seen from the side, its near corner at (tx, ty). */
+  const table = (tx: number, ty: number) => {
+    c.fillStyle = '#8a5a35';
+    c.strokeStyle = ink;
+    c.lineWidth = 4;
+    c.beginPath();
+    c.rect(tx, ty, 150, 16);
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.rect(tx + 8, ty + 16, 12, 70);
+    c.rect(tx + 130, ty + 16, 12, 70);
+    c.fill();
+    c.stroke();
+  };
+
+  const panel = (x: number, y: number) => {
+    c.strokeStyle = ink;
     c.lineWidth = 4;
     c.strokeRect(x, y, size, size);
-    c.fillStyle = '#111111';
-    c.font = sansFont(22, 700);
-    if (lines[k * 2]) c.fillText(lines[k * 2] ?? '', x + 16, y + 34);
-    if (lines[k * 2 + 1]) c.fillText(lines[k * 2 + 1] ?? '', x + 16, y + 62);
-    const cx = x + size / 2;
-    const cy = y + 190;
-    if (k < 3) {
-      // Calm round head, dot eyes, a line mouth; a phone in panels 2 and 3.
-      c.lineWidth = 5;
-      c.beginPath();
-      c.arc(cx, cy, 70, 0, Math.PI * 2);
-      c.stroke();
-      c.fillStyle = '#111111';
-      for (const dx of [-24, 24]) {
-        c.beginPath();
-        c.arc(cx + dx, cy - 12, 6, 0, Math.PI * 2);
-        c.fill();
-      }
-      c.beginPath();
-      if (k === 2) c.arc(cx, cy + 34, 12, 0, Math.PI * 2);
-      else c.arc(cx, cy + 18, 26, 0.15 * Math.PI, 0.85 * Math.PI);
-      c.stroke();
-      if (k > 0) {
-        c.fillStyle = k === 2 ? '#ffffff' : '#222222';
-        c.lineWidth = 4;
-        c.beginPath();
-        c.roundRect(cx + 62, cy + 10, 44, 76, 8);
-        c.fill();
-        c.stroke();
-      }
-    } else {
-      // The last panel: a huge red face, shaking, eyes shut, mouth open.
-      c.fillStyle = '#e8322b';
-      c.strokeStyle = '#111111';
-      c.lineWidth = 6;
-      c.beginPath();
-      c.ellipse(cx, y + 135, 118, 102, 0, 0, Math.PI * 2);
-      c.fill();
-      c.stroke();
-      c.lineWidth = 7;
-      for (const s of [-1, 1]) {
-        c.beginPath();
-        c.moveTo(cx + s * 66, y + 95);
-        c.lineTo(cx + s * 28, y + 113);
-        c.moveTo(cx + s * 66, y + 130);
-        c.lineTo(cx + s * 28, y + 113);
-        c.stroke();
-      }
-      c.fillStyle = '#5a0d0a';
-      c.beginPath();
-      c.ellipse(cx, y + 180, 48, 30, 0, 0, Math.PI * 2);
-      c.fill();
-      c.stroke();
-      c.lineWidth = 4;
-      for (const dx of [-150, -140, 140, 150]) {
-        c.beginPath();
-        c.moveTo(cx + dx, y + 110);
-        c.lineTo(cx + dx * 1.04, y + 190);
-        c.stroke();
-      }
-      c.fillStyle = '#111111';
-      c.font = sansFont(38, 900);
-      c.textAlign = 'center';
-      c.fillText('MY EYES!!!', cx, y + 284);
-      c.textAlign = 'left';
-    }
-  });
+  };
+
+  // 1. Walking to bed.
+  panel(12, 12);
+  caption(12, 12, 'Me, 1 am,', 'lights off');
+  figure(110, 290, 'dot', 22);
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(60, 230);
+  c.lineTo(40, 230);
+  c.moveTo(64, 250);
+  c.lineTo(36, 250);
+  c.stroke();
+
+  // 2. The table, in the way.
+  panel(328, 12);
+  caption(328, 12, 'Shortcut', 'through the room');
+  table(470, 200);
+  figure(410, 290, 'dot', 22);
+
+  // 3. The edge of the table.
+  panel(12, 328);
+  table(132, 520);
+  figure(110, 606, 'wide', 12);
+  c.fillStyle = '#ffd43b';
+  c.strokeStyle = ink;
+  c.lineWidth = 3;
+  c.beginPath();
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    const r = k % 2 ? 26 : 56;
+    const px = 136 + Math.cos(a) * r;
+    const py = 524 + Math.sin(a) * r;
+    if (k) c.lineTo(px, py);
+    else c.moveTo(px, py);
+  }
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = ink;
+  c.font = sansFont(30, 900);
+  c.fillText('*BONK*', 170, 400);
+
+  // 4. The scream: a huge red face, eyes squeezed shut, mouth wide open.
+  panel(328, 328);
+  const cx = 328 + size / 2;
+  const top = 328;
+  c.fillStyle = '#e8322b';
+  c.strokeStyle = ink;
+  c.lineWidth = 6;
+  c.beginPath();
+  c.ellipse(cx, top + 120, 112, 96, 0, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.lineWidth = 7;
+  for (const sgn of [-1, 1]) {
+    c.beginPath();
+    c.moveTo(cx + sgn * 64, top + 82);
+    c.lineTo(cx + sgn * 26, top + 100);
+    c.lineTo(cx + sgn * 64, top + 116);
+    c.stroke();
+  }
+  c.fillStyle = '#5a0d0a';
+  c.beginPath();
+  c.ellipse(cx, top + 165, 46, 32, 0, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.lineWidth = 4;
+  for (const dx of [-138, -128, 128, 138]) {
+    c.beginPath();
+    c.moveTo(cx + dx, top + 90);
+    c.lineTo(cx + dx * 1.04, top + 170);
+    c.stroke();
+  }
+  c.fillStyle = ink;
+  c.textAlign = 'center';
+  let fs = 44;
+  c.font = sansFont(fs, 900);
+  while (c.measureText('FFFUUUUUUU!!!').width > size - 24 && fs > 20) {
+    fs -= 2;
+    c.font = sansFont(fs, 900);
+  }
+  c.fillText('FFFUUUUUUU!!!', cx, top + 272);
+  c.textAlign = 'left';
+
   return c.getImageData(0, 0, w, h);
 }
 
-/** An ordinary photo: lake, mountains and a sunset sky, mid-tones with grain. */
-export function drawLandscape(): ImageData {
-  const [w, h] = [720, 480];
-  const c = ctx2d(w, h);
-  const sky = c.createLinearGradient(0, 0, 0, 280);
-  sky.addColorStop(0, '#3b5a8c');
-  sky.addColorStop(0.55, '#c9798a');
-  sky.addColorStop(1, '#f3b27a');
-  c.fillStyle = sky;
-  c.fillRect(0, 0, w, 290);
-  const sun = c.createRadialGradient(470, 250, 6, 470, 250, 120);
-  sun.addColorStop(0, 'rgba(255,226,170,0.95)');
-  sun.addColorStop(1, 'rgba(255,226,170,0)');
-  c.fillStyle = sun;
-  c.fillRect(0, 0, w, 290);
-  const ridge = (colour: string, base: number, amp: number, freq: number, phase: number) => {
-    c.fillStyle = colour;
-    c.beginPath();
-    c.moveTo(0, 290);
-    for (let x = 0; x <= w; x += 8) {
-      const y = base - amp * (0.6 * Math.sin(x * freq + phase) + 0.4 * Math.sin(x * freq * 2.7 + phase * 1.3));
-      c.lineTo(x, y);
-    }
-    c.lineTo(w, 290);
-    c.fill();
-  };
-  ridge('#6b5f86', 200, 60, 0.011, 0.4);
-  ridge('#46506e', 235, 45, 0.017, 2.1);
-  ridge('#24344a', 265, 30, 0.025, 4.0);
-  const lake = c.createLinearGradient(0, 290, 0, h);
-  lake.addColorStop(0, '#d58f7e');
-  lake.addColorStop(0.4, '#5d6f93');
-  lake.addColorStop(1, '#243250');
-  c.fillStyle = lake;
-  c.fillRect(0, 290, w, h - 290);
-  c.fillStyle = 'rgba(255,214,160,0.55)';
-  for (let k = 0; k < 18; k++) c.fillRect(430 + ((k * 37) % 80), 300 + k * 9, 30 + ((k * 13) % 40), 2);
-  c.fillStyle = '#1a2a1e';
-  c.beginPath();
-  c.moveTo(0, 480);
-  c.lineTo(0, 360);
-  c.quadraticCurveTo(120, 330, 230, 380);
-  c.quadraticCurveTo(300, 420, 300, 480);
-  c.fill();
-  for (const [x, s] of [
-    [40, 1.2],
-    [90, 0.9],
-    [150, 1.1],
-  ] as const) {
-    c.beginPath();
-    c.moveTo(x, 360 - 120 * s);
-    c.lineTo(x - 26 * s, 380);
-    c.lineTo(x + 26 * s, 380);
-    c.fill();
-  }
-  return grain(c.getImageData(0, 0, w, h), 7, 21);
+/** A real photo served with the page (CC0, see public/midnight-dimsum/samples/LICENSES.md). */
+async function photo(path: string): Promise<ImageData> {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  return decode(await res.blob());
 }
 
-export const SAMPLES = [
-  { id: 'chart', name: 'Chart', draw: drawChart },
-  { id: 'article', name: 'Article', draw: drawArticle },
-  { id: 'code', name: 'Code', draw: drawCode },
-  { id: 'map', name: 'Map', draw: drawMap },
-  { id: 'chat', name: 'Chat', draw: drawChat },
-  { id: 'diagram', name: 'Diagram', draw: drawDiagram },
-  { id: 'snow', name: 'Snowy photo', draw: drawSnow },
-  { id: 'rage', name: 'Rage comic', draw: drawRage },
-  { id: 'landscape', name: 'Landscape', draw: drawLandscape },
-] as const;
+const now = (draw: () => ImageData) => () => Promise.resolve(draw());
+
+export type Sample = { id: string; name: string; load: () => Promise<ImageData> };
+
+export const SAMPLES: readonly Sample[] = [
+  { id: 'chart', name: 'Chart', load: now(drawChart) },
+  { id: 'article', name: 'Article', load: now(drawArticle) },
+  { id: 'code', name: 'Code', load: now(drawCode) },
+  { id: 'map', name: 'Map', load: now(drawMap) },
+  { id: 'chat', name: 'Chat', load: now(drawChat) },
+  { id: 'diagram', name: 'Diagram', load: now(drawDiagram) },
+  { id: 'snow', name: 'Snowy photo', load: now(drawSnow) },
+  { id: 'rage', name: 'FUUU comic', load: now(drawRage) },
+  { id: 'landscape', name: 'Landscape', load: () => photo('/midnight-dimsum/samples/moraine-lake.jpg') },
+];
