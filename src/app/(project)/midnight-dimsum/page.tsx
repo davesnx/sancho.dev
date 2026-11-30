@@ -269,7 +269,7 @@ export default function MidnightDimsumPage() {
           flat light page touching the image border and the ink on it, and inverts them into the page’s own background
           and text colours. Everything else is dimmed by one gain per image, so that its highlights land at the page’s
           white level. On the same corpus the median image ends up at 0.4 times the page’s mean brightness, and nine in
-          ten at 1.4 times or less. It runs in a browser worker, as a 114 KB WebAssembly module with no dependencies.
+          ten at 1.4 times or less. It runs in a browser worker, as a 122 KB WebAssembly module with no dependencies.
         </p>
       </section>
 
