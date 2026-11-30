@@ -1,14 +1,7 @@
 // Main-thread side of public/midnight-dimsum/engine/worker.js.
 
-export const PAGES = [
-  { id: 'x-lights-out', name: 'X lights out', bg: '#000000', text: '#e7e9ea' },
-  { id: 'x-dim', name: 'X dim', bg: '#15202b', text: '#f7f9f9' },
-  { id: 'reddit', name: 'Reddit dark', bg: '#0e1113', text: '#d7dadc' },
-  { id: 'hn-dark', name: 'Hacker News, dark', bg: '#181a1b', text: '#d8d4cf' },
-  { id: 'shiori', name: 'Shiori dark', bg: '#0a0a0a', text: '#ededed' },
-] as const;
-
-export type Page = (typeof PAGES)[number];
+/** The page an image sits on: its background and text colours, "#rrggbb". */
+export type Page = { bg: string; text: string };
 
 export type Info = { textZone?: number; lightShare?: number; level?: number; gain?: number };
 

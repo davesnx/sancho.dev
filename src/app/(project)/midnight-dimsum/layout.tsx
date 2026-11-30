@@ -21,7 +21,7 @@ const rootClass = css`
 
 const columnClass = css`
   width: 100%;
-  max-width: 820px;
+  max-width: 1040px;
   margin: 0 auto;
   padding: 0 32px;
 
