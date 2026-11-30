@@ -393,9 +393,9 @@ export function RgbCubeFigure() {
       <figcaption className={captionClass}>
         <b>Figure 2.</b> The same image in the RGB cube: one dot per colour, drawn in that colour and sized by how many
         pixels have it; the dashed line is the grey axis from black to white, and the rings mark {app.name}’s page and
-        text colours. Drag or use the arrow keys to rotate. Switch views to watch every pixel move: inverting flips the
-        white cloud to black but also sends the dark ink to full white; Midnight Dimsum moves the white to the page
-        background and stops the ink at grey.
+        text colours. Drag or use the arrow keys to rotate. Switch views to watch every pixel move: inverting sends the
+        white to black, but also the dark ink to full white, and turns red into cyan; Midnight Dimsum moves the white to
+        the page background, stops the ink at grey and keeps every hue.
       </figcaption>
     </figure>
   );
