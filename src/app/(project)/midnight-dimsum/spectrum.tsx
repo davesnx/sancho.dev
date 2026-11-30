@@ -93,7 +93,7 @@ const X = (L: number) => M.l + (L / 100) * (W - M.l - M.r);
 
 const SERIES = [
   { key: 'original', label: 'original', colour: '#a3a3a3', dash: '' },
-  { key: 'inverted', label: 'inverted, 1 − c', colour: '#f2a65a', dash: '6 5' },
+  { key: 'inverted', label: 'inverted, 1 − c', colour: '#f2a65a', dash: '' },
   { key: 'dimsum', label: 'Midnight Dimsum', colour: '#6cc6ff', dash: '' },
 ] as const;
 
@@ -281,6 +281,10 @@ export function SpectrumFigure() {
           style={{ color: colors.textSecondary }}
         >
           <defs>
+            <linearGradient id="md-inverted-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#f2a65a" stopOpacity="0.28" />
+              <stop offset="1" stopColor="#f2a65a" stopOpacity="0" />
+            </linearGradient>
             <linearGradient id="md-dimsum-area" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="#6cc6ff" stopOpacity="0.35" />
               <stop offset="1" stopColor="#6cc6ff" stopOpacity="0" />
@@ -328,6 +332,7 @@ export function SpectrumFigure() {
           </text>
           {data && (
             <>
+              <path data-curve d={area(data.inverted.density)} fill="url(#md-inverted-area)" />
               <path data-curve d={area(data.dimsum.density)} fill="url(#md-dimsum-area)" />
               {SERIES.map((s) => (
                 <path
@@ -336,7 +341,7 @@ export function SpectrumFigure() {
                   d={curve(data[s.key].density)}
                   fill="none"
                   stroke={s.colour}
-                  strokeWidth={s.key === 'dimsum' ? 2.5 : 1.6}
+                  strokeWidth={s.key === 'original' ? 1.6 : 2.5}
                   strokeDasharray={s.dash || undefined}
                   strokeLinejoin="round"
                 />
@@ -363,9 +368,10 @@ export function SpectrumFigure() {
         </div>
         <figcaption id="md-spectrum-caption" className={captionClass}>
           <b>Figure 1.</b> Lightness spectrum of the image in the phones above on {app.name}’s dark page: the share of
-          pixels at each CIE <i>L</i>*, before, after a plain inversion and after Midnight Dimsum. Dotted lines mark the
-          page background, the page text and the white level <i>w</i> the image was dimmed to. <i>Ȳ</i> is the mean
-          luminance, as a multiple of the text’s. Change the image or the feed and the curves follow.
+          pixels at each CIE <i>L</i>*, before (grey), after a plain inversion of every colour (amber) and after
+          Midnight Dimsum (blue). Dotted lines mark the page background, the page text and the white level <i>w</i> the
+          image was dimmed to. <i>Ȳ</i> is the mean luminance, as a multiple of the text’s. Change the image or the feed
+          and the curves follow.
         </figcaption>
       </figure>
 
