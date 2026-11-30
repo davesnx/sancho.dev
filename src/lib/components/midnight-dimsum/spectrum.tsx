@@ -215,7 +215,7 @@ const equationsClass = css`
   small {
     display: block;
     margin-top: 6px;
-    font-family: var(--font-paper-mono);
+    font-family: ${fonts.mono};
     font-size: ${fonts.fontSizeN2};
     color: ${colors.textSecondary};
   }

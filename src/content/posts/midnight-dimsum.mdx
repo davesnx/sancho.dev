@@ -9,23 +9,21 @@ tags:
   - "WebAssembly"
 ---
 
-import { Demo } from '@/components/midnight-dimsum/demo-lazy';
+import { Demo, DemoProvider, SpectrumFigure } from '@/components/midnight-dimsum/lazy';
 
 Dark themes stop at the images. A screenshot of a white web page, a chart or a meme is often the brightest thing in a dark feed: on a corpus of 192 images from Reddit and Hacker News, shown on X’s lights-out page, the median image has 3.8 times the mean brightness of the page around it, and one in ten 11 times or more. Dimming every image by the same amount leaves white screenshots as grey slabs, and inverting them turns photos into negatives.
 
 Midnight Dimsum treats the two kinds of content in an image separately. It finds the text zones, a flat light page touching the image border and the ink on it, and inverts them into the page’s own background and text colours. Everything else is dimmed by one gain per image, so that its highlights land at the page’s white level. On the same corpus the median image ends up at 0.4 times the page’s mean brightness, and nine in ten at 1.4 times or less. It runs in a browser worker, as a 122 KB WebAssembly module with no dependencies.
 
+<DemoProvider>
+
 <Demo />
-
-Drop, paste or choose a bright image in the demo above. It is dimmed in your browser and never uploaded.
-
-## The bench
-
-Where Midnight Dimsum is tuned: 204 real feed images, every transform side by side, a night-mode feed and the metrics behind each version. It opens with the code.
 
 ## Solution
 
 Every step is relative to the page the image sits on, because the eye is adapted to that page. The page is two colours: its background and its text.
+
+<SpectrumFigure />
 
 ### 1. Find the text zones
 
@@ -42,6 +40,8 @@ Photos inside the page, and whole images without one, get one gain per image in 
 ### 4. Join the two
 
 Within 2 px of a boundary between page and photo, each pixel takes whichever treatment is darker, so no light seam shows where an inverted page meets a dimmed photo.
+
+</DemoProvider>
 
 ## Prior work
 

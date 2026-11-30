@@ -193,6 +193,7 @@ const samplesClass = css`
     color: ${colors.textSecondary};
     font: inherit;
     font-size: ${fonts.fontSizeN2};
+    line-height: 1.3;
     cursor: pointer;
   }
 
@@ -246,11 +247,24 @@ const settingsClass = css`
   background: ${colors.backgroundSecondary};
   border: 1px solid ${colors.borderStrong};
 
-  li {
+  /* ul&& outranks the blog post's list rules (padding, margins, the dash marker). */
+  ul&& {
+    margin: 0;
+    padding: 0;
+  }
+
+  ul&& > li {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 16px;
+    margin: 0;
     padding: 9px 16px;
+    line-height: normal;
+  }
+
+  ul&& > li::before {
+    content: none;
   }
 
   li + li {
