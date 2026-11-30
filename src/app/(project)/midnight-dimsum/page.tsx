@@ -285,7 +285,8 @@ export default function MidnightDimsumPage() {
           counts only when most of it sits at one lightness and it holds dark ink, so snow, clouds and blown-out sky,
           which are light and touch the border too, stay photos. White enclosed by a flat graphic, like the inside of a
           ring diagram, is page as well, as long as it is one area covering at least 1 % of the image; white letters on
-          a cartoon stay with the cartoon.
+          a cartoon stay with the cartoon. Flat one-colour marks on the page, such as chart bars, badges and avatar
+          discs, count as ink whatever their size, so bars of one colour come out in one colour.
         </p>
         <h3>2. Invert them into the page’s range</h3>
         <p>
@@ -353,6 +354,10 @@ export default function MidnightDimsumPage() {
       <section className={sectionClass} aria-labelledby="versions">
         <h2 id="versions">Versions</h2>
         <ul>
+          <li>
+            <strong>Unreleased</strong>: flat one-colour marks on a page are ink whatever their size. Before, a bar
+            chart came out in two blues: short bars kept their colour and tall ones were dimmed as photo.
+          </li>
           <li>
             <strong>0.1.0</strong>: v3 plus four fixes: white inside a ring diagram turns black, white letters on a
             cartoon stay white, vivid colours are capped per channel, and seams between page and photo are gone.
