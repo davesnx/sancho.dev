@@ -6,6 +6,7 @@ import fonts from '@/theme/fonts';
 import { colors } from '@/theme/theme';
 import { CopyButton } from './copy-button';
 import { Demo } from './demo';
+import { RgbCubeFigure } from './rgb-cube';
 import { SpectrumFigure } from './spectrum';
 import { DemoProvider } from './state';
 
@@ -269,6 +270,7 @@ export default function MidnightDimsumPage() {
               two colours: its background and its text.
             </p>
             <SpectrumFigure />
+            <RgbCubeFigure />
             <h3>1. Find the text zones</h3>
             <p>
               A text zone is the flat, light, near-neutral region connected to the image border, plus the ink it

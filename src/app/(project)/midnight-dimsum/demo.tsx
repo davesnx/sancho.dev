@@ -47,9 +47,28 @@ function describe(info: Info, ms: number) {
     .join(' · ');
 }
 
+const stageClass = css`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 40px;
+  align-items: start;
+
+  @media (max-width: ${breakpoints.desktop.width + 100}px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
 const controlsClass = css`
-  max-width: 560px;
-  margin: 0 auto 48px;
+  position: sticky;
+  top: 24px;
+  margin-top: 38px;
+
+  @media (max-width: ${breakpoints.desktop.width + 100}px) {
+    position: static;
+    width: 100%;
+    max-width: 560px;
+    margin: 8px auto 0;
+  }
 `;
 
 const groupLabelClass = css`
@@ -284,9 +303,9 @@ const switchClass = css`
 
 const phonesClass = css`
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 340px));
+  grid-template-columns: repeat(2, minmax(0, 300px));
   justify-content: center;
-  gap: clamp(16px, 6vw, 72px);
+  gap: clamp(16px, 4vw, 40px);
 `;
 
 const phoneCaptionClass = css`
@@ -309,7 +328,13 @@ const phoneCaptionClass = css`
 `;
 
 const statsClass = css`
-  min-height: 1.6em;
+  min-height: 3em;
+  transition: opacity 300ms ease-out;
+
+  &[data-pending='true'] {
+    opacity: 0.45;
+  }
+
   margin: 14px 0 0;
   text-align: center;
   font-size: 0.72rem;
@@ -434,66 +459,69 @@ export function Demo() {
         </defs>
       </svg>
 
-      <div className={controlsClass}>
-        <span className={groupLabelClass}>Display, as on an iPhone at night</span>
-        <ul className={settingsClass}>
-          {SETTINGS.map((s) => (
-            <li key={s.key}>
-              <div>
-                <b id={`md-${s.key}`}>{s.label}</b>
-                <small>{s.detail}</small>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                className={switchClass}
-                aria-checked={display[s.key]}
-                aria-labelledby={`md-${s.key}`}
-                onClick={() => toggle(s.key)}
+      <div className={stageClass}>
+        <div>
+          <div className={phonesClass}>
+            <figure style={{ margin: 0 }}>
+              <figcaption className={phoneCaptionClass}>{app.name}, dark mode</figcaption>
+              <Phone
+                app={app}
+                image={source?.image ?? null}
+                filter={filter}
+                label={`${app.name} in dark mode with a white image, as it is today`}
               />
-            </li>
-          ))}
-        </ul>
-      </div>
+            </figure>
+            <figure style={{ margin: 0 }}>
+              <figcaption className={phoneCaptionClass}>
+                <strong>+ Midnight Dimsum</strong>
+              </figcaption>
+              <Phone
+                app={app}
+                image={result?.image ?? source?.image ?? null}
+                pending={pending}
+                filter={filter}
+                label={`${app.name} in dark mode with the same image after Midnight Dimsum`}
+              />
+              <p className={statsClass} aria-live="polite" data-pending={pending ? 'true' : 'false'}>
+                {result ? describe(result.info, result.ms) : 'Dimming…'}
+              </p>
+            </figure>
+          </div>
 
-      <div className={phonesClass}>
-        <figure style={{ margin: 0 }}>
-          <figcaption className={phoneCaptionClass}>{app.name}, dark mode</figcaption>
-          <Phone
-            app={app}
-            image={source?.image ?? null}
-            filter={filter}
-            label={`${app.name} in dark mode with a white image, as it is today`}
-          />
-        </figure>
-        <figure style={{ margin: 0 }}>
-          <figcaption className={phoneCaptionClass}>
-            <strong>+ Midnight Dimsum</strong>
-          </figcaption>
-          <Phone
-            app={app}
-            image={result?.image ?? source?.image ?? null}
-            pending={pending}
-            filter={filter}
-            label={`${app.name} in dark mode with the same image after Midnight Dimsum`}
-          />
-          <p className={statsClass} aria-live="polite">
-            {pending || !result ? 'Dimming…' : describe(result.info, result.ms)}
-          </p>
-        </figure>
+          <fieldset className={feedClass}>
+            <legend className={hiddenClass}>Feed</legend>
+            {APPS.map((a) => (
+              <button key={a.id} type="button" aria-pressed={a.id === app.id} onClick={() => setApp(a)}>
+                <span data-icon>
+                  <AppIcon id={a.id} />
+                </span>
+                {a.name}
+              </button>
+            ))}
+          </fieldset>
+        </div>
+        <div className={controlsClass}>
+          <span className={groupLabelClass}>Display, as on an iPhone at night</span>
+          <ul className={settingsClass}>
+            {SETTINGS.map((s) => (
+              <li key={s.key}>
+                <div>
+                  <b id={`md-${s.key}`}>{s.label}</b>
+                  <small>{s.detail}</small>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  className={switchClass}
+                  aria-checked={display[s.key]}
+                  aria-labelledby={`md-${s.key}`}
+                  onClick={() => toggle(s.key)}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
-
-      <fieldset className={feedClass}>
-        <legend className={hiddenClass}>Feed</legend>
-        {APPS.map((a) => (
-          <button key={a.id} type="button" aria-pressed={a.id === app.id} onClick={() => setApp(a)}>
-            <span data-icon>
-              <AppIcon id={a.id} />
-            </span>
-            {a.name}
-          </button>
-        ))}
-      </fieldset>
 
       <h2 id="md-try" className={sectionTitleClass}>
         Try another image
