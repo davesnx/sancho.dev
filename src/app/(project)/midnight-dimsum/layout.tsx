@@ -1,7 +1,6 @@
 import { css } from '@linaria/core';
 import Link from 'next/link';
 
-import { ThemeToggle } from '@/components/theme-toggle';
 import breakpoints from '@/theme/constants';
 import fonts from '@/theme/fonts';
 import { colors } from '@/theme/theme';
@@ -31,37 +30,6 @@ const columnClass = css`
   }
 `;
 
-const headerClass = css`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-top: 28px;
-  padding-bottom: 28px;
-  font-size: ${fonts.fontSizeN1};
-`;
-
-const navClass = css`
-  display: flex;
-  align-items: center;
-  gap: 20px;
-
-  a {
-    color: ${colors.textSecondary};
-    text-decoration: none;
-  }
-
-  a:hover {
-    color: ${colors.textAccent};
-  }
-`;
-
-const brandClass = css`
-  font-weight: 700;
-  color: ${colors.textAccent};
-  text-decoration: none;
-`;
-
 const mainClass = css`
   flex: 1;
 `;
@@ -82,16 +50,6 @@ const footerClass = css`
 export default function MidnightDimsumLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className={`${paperMono.variable} ${rootClass}`}>
-      <header className={`${columnClass} ${headerClass}`}>
-        <Link href="/midnight-dimsum" className={brandClass}>
-          Midnight Dimsum
-        </Link>
-        <nav className={navClass} aria-label="Midnight Dimsum">
-          <Link href="/midnight-dimsum">Overview</Link>
-          <Link href="/midnight-dimsum/playground">Playground</Link>
-          <ThemeToggle />
-        </nav>
-      </header>
       <main className={`${columnClass} ${mainClass}`} id="main-content">
         {children}
       </main>
