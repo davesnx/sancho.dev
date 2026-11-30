@@ -136,34 +136,6 @@ const proseClass = css`
   margin: 0 auto;
 `;
 
-const benchClass = css`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 32px;
-  margin: 24px auto 0;
-  max-width: 720px;
-  padding: 24px 28px;
-  border-radius: 20px;
-  background: ${colors.backgroundSecondary};
-  border: 1px solid ${colors.borderStrong};
-
-  h2 {
-    margin: 0 0 6px;
-    font-size: ${fonts.fontSize2};
-    color: ${colors.textAccent};
-  }
-
-  p {
-    margin: 0;
-    max-width: 48ch;
-    color: ${colors.textProse};
-    line-height: 1.6;
-    font-size: ${fonts.fontSizeN1};
-  }
-`;
-
 const bibClass = css`
   position: relative;
 
@@ -215,9 +187,6 @@ export default function MidnightDimsumPage() {
             <a href="#try" className={pillClass}>
               Try your image
             </a>
-            <a href="#bench" className={pillClass}>
-              Bench
-            </a>
             <span className={pillClass} aria-disabled="true">
               Code (soon)
             </span>
@@ -231,19 +200,6 @@ export default function MidnightDimsumPage() {
         </header>
 
         <Demo />
-
-        <section id="bench" className={benchClass} aria-labelledby="bench-title">
-          <div>
-            <h2 id="bench-title">The bench</h2>
-            <p>
-              Where Midnight Dimsum is tuned: 204 real feed images, every transform side by side, a night-mode feed and
-              the metrics behind each version. It opens with the code.
-            </p>
-          </div>
-          <span className={pillClass} aria-disabled="true">
-            Open the bench (soon)
-          </span>
-        </section>
 
         <div className={proseClass}>
           <section className={sectionClass} aria-labelledby="abstract">
