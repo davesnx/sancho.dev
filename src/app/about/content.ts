@@ -30,9 +30,7 @@ function inlineMarkdown(node: unknown): string {
     }
   }
 
-  throw new Error(
-    'Unsupported inline About prose. Add explicit support in src/app/(site)/about/content.ts before using it.',
-  );
+  throw new Error('Unsupported inline About prose. Add explicit support in src/app/about/content.ts before using it.');
 }
 
 function proseParagraphs(node: unknown): string[] {

@@ -1,6 +1,6 @@
 import { css } from '@linaria/core';
 import type { Metadata } from 'next';
-import repos from '../../../data/github-repos.json';
+import repos from '../../data/github-repos.json';
 
 import { IconTextLink } from '@/components/icon-text-link';
 import { RepoGallery } from '@/components/repo-gallery';
