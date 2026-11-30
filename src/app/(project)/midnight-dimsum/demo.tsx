@@ -1,21 +1,20 @@
 'use client';
 
 import type { DragEvent } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { css } from '@linaria/core';
 
 import breakpoints from '@/theme/constants';
 import fonts from '@/theme/fonts';
 import { colors } from '@/theme/theme';
-import type { App } from './apps';
+import { AppIcon } from './app-icons';
 import { APPS } from './apps';
-import type { Dimmer, Info } from './engine';
-import { createDimmer, decode } from './engine';
+import type { Info } from './engine';
 import { Phone } from './phone';
-import { drawArticle, drawChart } from './sample';
-
-type Display = { red: boolean; whitePoint: boolean; nightShift: boolean };
+import { SAMPLES } from './sample';
+import type { Display } from './state';
+import { useDemo } from './state';
 
 const SETTINGS: { key: keyof Display; label: string; detail: string }[] = [
   {
@@ -26,11 +25,6 @@ const SETTINGS: { key: keyof Display; label: string; detail: string }[] = [
   { key: 'whitePoint', label: 'Reduce White Point', detail: 'Bright colours at 75 %.' },
   { key: 'nightShift', label: 'Night Shift', detail: 'Warmer colours after sunset.' },
 ];
-
-const SAMPLES = [
-  { id: 'chart', name: 'Chart screenshot', draw: drawChart },
-  { id: 'article', name: 'Article screenshot', draw: drawArticle },
-] as const;
 
 /** What a phone screen looks like with the display settings on. */
 function screenFilter(d: Display) {
@@ -54,15 +48,8 @@ function describe(info: Info, ms: number) {
 }
 
 const controlsClass = css`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-  margin-bottom: 40px;
-
-  @media (max-width: ${breakpoints.desktop.width}px) {
-    grid-template-columns: 1fr;
-  }
+  max-width: 560px;
+  margin: 0 auto 48px;
 `;
 
 const groupLabelClass = css`
@@ -73,37 +60,52 @@ const groupLabelClass = css`
   letter-spacing: 0.02em;
 `;
 
-const segmentedClass = css`
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
-  background: ${colors.backgroundSecondary};
-  border: 1px solid ${colors.borderStrong};
+const feedClass = css`
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  gap: clamp(8px, 3vw, 28px);
+  margin: 40px auto 0;
 
   button {
-    font: inherit;
-    font-size: ${fonts.fontSize1};
-    font-weight: 600;
-    padding: 14px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
     border: 0;
-    border-radius: 10px;
+    border-radius: 16px;
     background: transparent;
     color: ${colors.textSecondary};
+    font: inherit;
+    font-size: ${fonts.fontSizeN2};
     cursor: pointer;
     transition:
-      background 200ms ease-out,
-      color 200ms ease-out;
+      color 200ms ease-out,
+      background 200ms ease-out;
   }
 
-  button:hover {
-    color: ${colors.textAccent};
+  span[data-icon] {
+    display: block;
+    width: 64px;
+    height: 64px;
+    filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.45));
+    transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  button:hover span[data-icon] {
+    transform: translateY(-3px);
   }
 
   button[aria-pressed='true'] {
-    background: ${colors.textAccent};
-    color: ${colors.backgroundPrimary};
+    color: ${colors.textAccent};
+    background: ${colors.backgroundSecondary};
+  }
+
+  button[aria-pressed='false'] span[data-icon] {
+    opacity: 0.55;
   }
 
   button:focus-visible {
@@ -112,11 +114,85 @@ const segmentedClass = css`
   }
 
   @media (max-width: ${breakpoints.mobile.width}px) {
-    button {
-      font-size: ${fonts.fontSizeN1};
-      padding: 12px 4px;
+    span[data-icon] {
+      width: 48px;
+      height: 48px;
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    span[data-icon] {
+      transition: none;
+    }
+  }
+`;
+
+const samplesClass = css`
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 24px;
+
+  @media (max-width: ${breakpoints.desktop.width}px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  button {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: ${colors.textSecondary};
+    font: inherit;
+    font-size: ${fonts.fontSizeN2};
+    cursor: pointer;
+  }
+
+  button:hover {
+    color: ${colors.textAccent};
+  }
+
+  button[aria-pressed='true'] {
+    border-color: ${colors.borderSubtle};
+    background: ${colors.backgroundSecondary};
+    color: ${colors.textAccent};
+  }
+
+  button:focus-visible {
+    outline: 2px solid ${colors.textAccent};
+    outline-offset: 2px;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #fff;
+  }
+`;
+
+const hiddenClass = css`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+`;
+
+const sectionTitleClass = css`
+  margin: 88px 0 20px;
+  text-align: center;
+  font-size: ${fonts.fontSize3};
+  color: ${colors.textAccent};
 `;
 
 const settingsClass = css`
@@ -243,7 +319,6 @@ const statsClass = css`
 `;
 
 const tryClass = css`
-  margin-top: 72px;
   padding: 32px;
   border-radius: 20px;
   border: 1px dashed ${colors.borderSubtle};
@@ -257,9 +332,9 @@ const tryClass = css`
     background: ${colors.backgroundHover};
   }
 
-  h2 {
+  h3 {
     margin: 0 0 8px;
-    font-size: ${fonts.fontSize3};
+    font-size: ${fonts.fontSize2};
     color: ${colors.textAccent};
   }
 
@@ -317,62 +392,26 @@ const errorClass = css`
   color: #ff6b6b;
 `;
 
+function Thumb({ draw }: { draw: () => ImageData }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const image = draw();
+    const full = new OffscreenCanvas(image.width, image.height);
+    full.getContext('2d')?.putImageData(image, 0, 0);
+    const scale = 240 / image.width;
+    canvas.width = 240;
+    canvas.height = Math.round(image.height * scale);
+    canvas.getContext('2d')?.drawImage(full, 0, 0, canvas.width, canvas.height);
+  }, [draw]);
+  return <canvas ref={ref} aria-hidden />;
+}
+
 export function Demo() {
-  const dimmer = useRef<Dimmer | null>(null);
+  const { app, setApp, display, toggle, source, pick, load, result, pending, error } = useDemo();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [app, setApp] = useState<App>(APPS[0] as App);
-  const [display, setDisplay] = useState<Display>({ red: false, whitePoint: false, nightShift: false });
-  const [source, setSource] = useState<{ id: string; image: ImageData } | null>(null);
-  const [dimmed, setDimmed] = useState<{ image: ImageData; key: string } | null>(null);
-  const [stats, setStats] = useState('');
-  const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
-
-  useEffect(() => {
-    dimmer.current = createDimmer();
-    setSource({ id: 'chart', image: drawChart() });
-    return () => dimmer.current?.close();
-  }, []);
-
-  const key = source ? `${source.id}|${app.bg}|${app.text}|${display.red}` : '';
-
-  useEffect(() => {
-    if (!source || !dimmer.current) return;
-    let current = true;
-    dimmer.current.dim(source.image, app, display.red).then(
-      (r) => {
-        if (!current) return;
-        setDimmed({ image: r.image, key });
-        setStats(describe(r.info, r.ms));
-        setError(null);
-      },
-      (e: Error) => current && setError(`Midnight Dimsum failed on this image: ${e.message}`),
-    );
-    return () => {
-      current = false;
-    };
-  }, [source, app, display.red, key]);
-
-  const load = useCallback(async (blob: Blob | null | undefined) => {
-    if (!blob?.type.startsWith('image/')) {
-      setError('That file is not an image. Try a PNG, JPEG or WebP.');
-      return;
-    }
-    try {
-      setSource({ id: `upload-${Date.now()}`, image: await decode(blob) });
-    } catch (e) {
-      setError(`Could not read the image: ${(e as Error).message}`);
-    }
-  }, []);
-
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith('image/'));
-      if (item) load(item.getAsFile());
-    };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
-  }, [load]);
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -381,7 +420,6 @@ export function Demo() {
   };
 
   const filter = screenFilter(display);
-  const pending = !dimmed || dimmed.key !== key;
 
   return (
     <div>
@@ -397,39 +435,25 @@ export function Demo() {
       </svg>
 
       <div className={controlsClass}>
-        <div>
-          <span className={groupLabelClass} id="md-app-label">
-            Feed
-          </span>
-          <div className={segmentedClass} role="group" aria-labelledby="md-app-label">
-            {APPS.map((a) => (
-              <button key={a.id} type="button" aria-pressed={a.id === app.id} onClick={() => setApp(a)}>
-                {a.name}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <span className={groupLabelClass}>Display, as on an iPhone at night</span>
-          <ul className={settingsClass}>
-            {SETTINGS.map((s) => (
-              <li key={s.key}>
-                <div>
-                  <b id={`md-${s.key}`}>{s.label}</b>
-                  <small>{s.detail}</small>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  className={switchClass}
-                  aria-checked={display[s.key]}
-                  aria-labelledby={`md-${s.key}`}
-                  onClick={() => setDisplay((d) => ({ ...d, [s.key]: !d[s.key] }))}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
+        <span className={groupLabelClass}>Display, as on an iPhone at night</span>
+        <ul className={settingsClass}>
+          {SETTINGS.map((s) => (
+            <li key={s.key}>
+              <div>
+                <b id={`md-${s.key}`}>{s.label}</b>
+                <small>{s.detail}</small>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                className={switchClass}
+                aria-checked={display[s.key]}
+                aria-labelledby={`md-${s.key}`}
+                onClick={() => toggle(s.key)}
+              />
+            </li>
+          ))}
+        </ul>
       </div>
 
       <div className={phonesClass}>
@@ -448,16 +472,40 @@ export function Demo() {
           </figcaption>
           <Phone
             app={app}
-            image={dimmed?.image ?? source?.image ?? null}
+            image={result?.image ?? source?.image ?? null}
             pending={pending}
             filter={filter}
             label={`${app.name} in dark mode with the same image after Midnight Dimsum`}
           />
           <p className={statsClass} aria-live="polite">
-            {pending ? 'Dimming…' : stats}
+            {pending || !result ? 'Dimming…' : describe(result.info, result.ms)}
           </p>
         </figure>
       </div>
+
+      <fieldset className={feedClass}>
+        <legend className={hiddenClass}>Feed</legend>
+        {APPS.map((a) => (
+          <button key={a.id} type="button" aria-pressed={a.id === app.id} onClick={() => setApp(a)}>
+            <span data-icon>
+              <AppIcon id={a.id} />
+            </span>
+            {a.name}
+          </button>
+        ))}
+      </fieldset>
+
+      <h2 id="md-try" className={sectionTitleClass}>
+        Try another image
+      </h2>
+      <fieldset className={samplesClass} aria-labelledby="md-try">
+        {SAMPLES.map((s) => (
+          <button key={s.id} type="button" aria-pressed={source?.id === s.id} onClick={() => pick(s.id)}>
+            <Thumb draw={s.draw} />
+            {s.name}
+          </button>
+        ))}
+      </fieldset>
 
       <section
         id="try"
@@ -469,27 +517,17 @@ export function Demo() {
         }}
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
-        aria-labelledby="md-try"
+        aria-label="Upload your own image"
       >
-        <h2 id="md-try">Try your own image</h2>
+        <h3>Upload your own</h3>
         <p>
-          Drop, paste or choose a bright image: a screenshot, a chart, a meme. Both phones show it. Midnight Dimsum runs
-          as WebAssembly in your browser, so the image never leaves your device.
+          Drop, paste or choose a bright image. Both phones show it. Midnight Dimsum runs as WebAssembly in your
+          browser, so the image never leaves your device.
         </p>
         <div className={buttonsClass}>
           <button type="button" data-primary onClick={() => fileInput.current?.click()}>
             Choose an image
           </button>
-          {SAMPLES.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-pressed={source?.id === s.id}
-              onClick={() => setSource({ id: s.id, image: s.draw() })}
-            >
-              {s.name}
-            </button>
-          ))}
         </div>
         <input
           ref={fileInput}
