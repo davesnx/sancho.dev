@@ -1,111 +1,71 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Midnight Dimsum: figure options</title>
-<meta name="robots" content="noindex">
+<title>Midnight Dimsum: five figure options</title><meta name="robots" content="noindex">
 <style>
-:root { color-scheme: dark; --bg:#141414; --card:#1b1b1b; --line:#2c2c2c; --fg:#e8e8e8; --sub:#9a9a9a; --before:#c9c9c9; --after:#5aa9ff; --inv:#f0a04b; }
+:root { color-scheme: dark; --bg:#141414; --card:#1b1b1b; --line:#2c2c2c; --fg:#e8e8e8; --sub:#9a9a9a; }
 body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 860px; margin: 0 auto; padding: 48px 20px 96px; }
-h1 { font-size: 1.6rem; margin: 0 0 .5rem; } h2 { font-size: 1.25rem; margin: 3.5rem 0 .4rem; }
-p { color: var(--sub); margin: .3rem 0 1rem; }
-figure { margin: 1rem 0 0; padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-figcaption { margin-top: 14px; font-size: .85rem; color: var(--sub); line-height: 1.55; }
-svg { display:block; width:100%; height:auto; font: 12px system-ui, sans-serif; }
-.math { font-family: "Times New Roman", serif; font-style: italic; font-size: 14px; }
-.trio { display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.trio img { width:100%; border-radius: 6px; display:block; } .trio span { display:block; font-size:.8rem; color:var(--sub); margin-top:6px; }
-.key { display:flex; gap:18px; flex-wrap:wrap; font-size:.8rem; color:var(--sub); margin-top:10px }
-.key i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:-1px }
-@media (max-width: 600px) { .trio { grid-template-columns: 1fr; } }
+main { max-width: 1100px; margin: 0 auto; padding: 48px 20px 96px; }
+h1 { font-size: 1.6rem; margin: 0 0 .5rem; } h2 { font-size: 1.25rem; margin: 3.5rem 0 .3rem; }
+p { color: var(--sub); margin: .3rem 0 1rem; max-width: 70ch; }
+figure { margin: 1rem 0 0; padding: 20px; background: #000; border: 1px solid var(--line); border-radius: 12px; }
+figcaption { margin-top: 16px; font-size: .85rem; color: var(--sub); line-height: 1.55; max-width: 80ch; }
+img { display:block; width:100%; height:auto; border-radius: 4px; image-rendering: auto; }
+.pix img { image-rendering: pixelated; }
+.grid { display:grid; gap: 10px; align-items: end; } .grid > * { min-width: 0; }
+.g4 { grid-template-columns: repeat(4, 1fr); } .g5 { grid-template-columns: repeat(5, 1fr); } .g3 { grid-template-columns: 1fr 1.6fr 1.6fr; } .g2 { grid-template-columns: repeat(2, 1fr); }
+.lab { font-size: .78rem; color: var(--sub); margin-top: 6px; } .lab b { color: var(--fg); font-weight: 600; }
+.colhead { font-size: .8rem; color: var(--fg); font-weight: 600; text-align: left; }
+.row + .row { margin-top: 14px; }
+.ramps { display:grid; grid-template-columns: 170px 1fr; gap: 8px 14px; align-items: center; }
+.ramps span { font-size: .8rem; color: var(--sub); text-align: right; }
+.bar { display:flex; align-items:center; gap: 10px; margin-top: 14px; font-size: .75rem; color: var(--sub); } .bar img { width: 420px; max-width: 60%; height: 14px; border-radius: 2px; }
+@media (max-width: 700px) { .g4, .g5 { grid-template-columns: repeat(2, 1fr); } .g3 { grid-template-columns: 1fr; } .ramps { grid-template-columns: 1fr; } .ramps span { text-align: left; } }
 </style></head><body><main>
-<h1>Midnight Dimsum: three figure options</h1>
-<p>Temporary page for picking a figure. All numbers are measured on the demo's nine images on X's dark page (#000 background, #e7e9ea text), with the engine the post ships.</p>
+<h1>Midnight Dimsum: five figure options</h1>
+<p>Temporary page. Each option follows how papers and technical blogs show colour and lightness transformations (notes in <code>.workplace/docs/midnight-dimsum-figures-research.md</code>). Every image is the demo’s own sample run through the engine the post ships, on X’s dark page.</p>
 
-<h2>1. Glare per image, before and after</h2>
-<p>For after the demo. The abstract's numbers, drawn with the reader's own images.</p>
-<figure><svg id="glare" viewBox="0 0 800 450" role="img" aria-label="Mean brightness of each image relative to the page, before and after"></svg>
-<div class="key"><span><i style="background:var(--before)"></i>Original</span><span><i style="background:var(--after)"></i>Midnight Dimsum</span></div>
-<figcaption><b>Figure 1.</b> Mean luminance of each image as a multiple of the page’s (the page’s mean is its background plus 10 % text), on a log scale. At 1× the image is as bright as the page around it; at 3× it fails T2. Every image starts between 3.9× and 11.4× and ends at 1.3× or less; the two photos stay closest to the page, because they are dimmed rather than inverted.</figcaption></figure>
+<h2>1. The same image, every method</h2>
+<p>Like Chameleon’s Figure 1 and WebKit’s Adaptive Dark Mode post: one input per row, the naive methods next to ours, each column labelled.</p>
+<figure>
+<div class="grid g4"><div class="colhead">Original</div><div class="colhead">CSS brightness(.6)</div><div class="colhead">CSS invert + hue-rotate(180°)</div><div class="colhead">Midnight Dimsum</div></div>
+<div class="grid g4 row"><div><img src="g-chart-none.webp" alt="Chart, none"><div class="lab">mean 1.08× the text</div></div><div><img src="g-chart-cssBrightness.webp" alt="Chart, cssBrightness"><div class="lab">mean 0.34× the text</div></div><div><img src="g-chart-cssInvertHue.webp" alt="Chart, cssInvertHue"><div class="lab">mean 0.05× the text</div></div><div><img src="g-chart-textInvert.webp" alt="Chart, textInvert"><div class="lab">mean 0.02× the text</div></div></div>
+<div class="grid g4 row"><div><img src="g-article-none.webp" alt="Article, none"><div class="lab">mean 1.06× the text</div></div><div><img src="g-article-cssBrightness.webp" alt="Article, cssBrightness"><div class="lab">mean 0.34× the text</div></div><div><img src="g-article-cssInvertHue.webp" alt="Article, cssInvertHue"><div class="lab">mean 0.06× the text</div></div><div><img src="g-article-textInvert.webp" alt="Article, textInvert"><div class="lab">mean 0.03× the text</div></div></div>
+<div class="grid g4 row"><div><img src="g-landscape-none.webp" alt="Photo, none"><div class="lab">mean 0.39× the text</div></div><div><img src="g-landscape-cssBrightness.webp" alt="Photo, cssBrightness"><div class="lab">mean 0.13× the text</div></div><div><img src="g-landscape-cssInvertHue.webp" alt="Photo, cssInvertHue"><div class="lab">mean 0.40× the text</div></div><div><img src="g-landscape-textInvert.webp" alt="Photo, textInvert"><div class="lab">mean 0.13× the text</div></div></div>
+<figcaption><b>Figure.</b> Three images from the feed on X’s dark page. Dimming everything by the same amount (brightness(.6)) leaves white screenshots as grey slabs. The usual CSS inversion fixes the screenshots but turns the photo into a negative. Midnight Dimsum inverts only the text zones and dims the photo. Under each image, its mean luminance as a multiple of the page text’s.</figcaption></figure>
 
-<h2>2. Transfer curves</h2>
-<p>For “How it works”, steps 2 and 3. What each method does to every grey, from black to white.</p>
-<figure><svg id="curves" viewBox="0 0 800 560" role="img" aria-label="Output lightness against input lightness for four transforms"></svg>
-<div class="key"><span><i style="background:#666"></i>Do nothing</span><span><i style="background:var(--inv)"></i>Plain invert, 255 − c</span><span><i style="background:var(--after)"></i>Midnight Dimsum, text zones</span><span><i style="background:#b38cff"></i>Midnight Dimsum, photos</span></div>
-<figcaption><b>Figure 2.</b> Output CIE <i>L</i>* against input <i>L</i>* for greys on X’s dark page. A plain inversion maps white paper to black, but every mid-tone lands in the middle too, which is why photos become negatives. In text zones Midnight Dimsum inverts only into the page’s own range, from the background (<i>L</i>* 0) to the text level, capped at #999. Photos keep their order and are scaled so that white lands at the white level <i>w</i>. It falls from brightness(.6) to brightness(.4) as the image gets lighter; it is drawn at .6, which is also #999.</figcaption></figure>
+<h2>2. Magnified crops</h2>
+<p>Like tone-mapping papers: boxes on the full image, crops enlarged 5× without smoothing, to show artefacts. Here 0.1.0 against the current engine, on the three defects fixed this week.</p>
+<figure class="pix">
+<div class="grid g3"><div class="colhead">Where</div><div class="colhead">0.1.0</div><div class="colhead">Now</div></div>
+<div class="grid g3 row"><div><img src="c-overview.webp" alt="The chart with three boxes"><div class="lab">The three crops</div></div><div><img src="c-bars-old.webp" alt="Bars in 0.1.0"><div class="lab"><b>Bars</b>: one blue, two treatments</div></div><div><img src="c-bars-now.webp" alt="Bars now"><div class="lab">one blue</div></div></div>
+<div class="grid g3 row"><div></div><div><img src="c-avatar-old.webp" alt="Avatar in 0.1.0"><div class="lab"><b>Avatar</b>: dimmed as a photo, darker than the bars’ blue</div></div><div><img src="c-avatar-now.webp" alt="Avatar now"><div class="lab">the same blue as the bars, edges fading into the page</div></div></div>
+<div class="grid g3 row"><div></div><div><img src="c-link-old.webp" alt="Link in 0.1.0"><div class="lab"><b>Blue link text</b>: pale, glowing edges</div></div><div><img src="c-link-now.webp" alt="Link now"><div class="lab">the link’s own blue</div></div></div>
+<figcaption><b>Figure.</b> Three crops of the chart screenshot after Midnight Dimsum, enlarged 5× with no smoothing. In 0.1.0, tall bars were dimmed as photos and short ones kept as ink, the avatar was dimmed as a photo too, and the anti-aliased edges of blue text came out paler than the text itself.</figcaption></figure>
 
-<h2>3. The mask</h2>
-<p>For step 1. What counts as page and what counts as photo, before reading the rules.</p>
-<figure><div class="trio">
-<div><img src="chart.webp" alt="The chart screenshot"><span>Original</span></div>
-<div><img src="chart-mask.webp" alt="The same screenshot with the text zone tinted blue and the photo orange"><span>Text zone (blue) and photo (orange)</span></div>
-<div><img src="chart-out.webp" alt="The screenshot after Midnight Dimsum"><span>Result</span></div></div>
-<figcaption><b>Figure 3.</b> The text zone is the light, flat region touching the border, with the ink on it: the background, text, link and bars, 93 % of the image. The sunset photo sits inside the page, but it is textured rather than flat, so it stays a photo and is dimmed instead of inverted.</figcaption></figure>
-</main>
-<script>
-const ROWS = [{"name": "Chart", "before": 0.8757371795089985, "after": 0.018183365796906346, "p99b": 1, "p99a": 0.1092745865349889}, {"name": "Article", "before": 0.8600964194315883, "after": 0.02636758326304979, "p99b": 1, "p99a": 0.2608252801867392}, {"name": "Code", "before": 0.9287357397922353, "after": 0.004219333668986732, "p99b": 1, "p99a": 0.1190384119285809}, {"name": "Map", "before": 0.827430897586039, "after": 0.023172889366201644, "p99b": 1, "p99a": 0.20608201530628178}, {"name": "Chat", "before": 0.9165029860400282, "after": 0.004281385716747669, "p99b": 1, "p99a": 0.08468518240049408}, {"name": "Diagram", "before": 0.8793270222695486, "after": 0.019883176149484236, "p99b": 1, "p99a": 0.23930162800646126}, {"name": "Snowy photo", "before": 0.7723337505881384, "after": 0.09836113489265295, "p99b": 0.9962264670008207, "p99a": 0.12158593904391078}, {"name": "FUUU comic", "before": 0.8109135386396923, "after": 0.03690142900721256, "p99b": 1, "p99a": 0.2608252801867392}, {"name": "Landscape", "before": 0.3189081278860786, "after": 0.10511054128116917, "p99b": 0.9067817869161562, "p99a": 0.2714825985287552}];
-const lin = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-const enc = y => y <= 0.0031308 ? 12.92 * y : 1.055 * y ** (1 / 2.4) - 0.055;
-const lstar = y => y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : y * 24389 / 27;
-const fromL = L => L > 8 ? ((L + 16) / 116) ** 3 : L * 27 / 24389;
-const k1 = 0.206, k2 = 0.03, k3 = (1 + k1) / (1 + k2);
-const toe = x => 0.5 * (k3 * x - k1 + Math.sqrt((k3 * x - k1) ** 2 + 4 * k2 * k3 * x));
-const toeInv = x => (x * x + k1 * x) / (k3 * (x + k2));
-const hexY = h => { const c = [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16) / 255)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
-const NS = 'http://www.w3.org/2000/svg';
-const el = (parent, tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; parent.appendChild(e); return e; };
+<h2>3. False-colour luminance</h2>
+<p>Like glare studies in lighting design: every pixel coloured by its luminance, on one fixed log scale for all images, with a colour bar.</p>
+<figure>
+<div class="grid g4"><div class="colhead">Chart</div><div class="colhead">Chart, Midnight Dimsum</div><div class="colhead">Photo</div><div class="colhead">Photo, Midnight Dimsum</div></div>
+<div class="grid g4 row"><img src="f-chart-orig.webp" alt="Luminance map of the chart"><img src="f-chart-now.webp" alt="Luminance map of the chart after Midnight Dimsum"><img src="f-landscape-orig.webp" alt="Luminance map of the photo"><img src="f-landscape-now.webp" alt="Luminance map of the photo after Midnight Dimsum"></div>
+<div class="bar"><span>0.003×</span><img src="f-bar.webp" alt=""><span>1.25× the page text</span></div>
+<figcaption><b>Figure.</b> Luminance of each pixel as a multiple of X’s text colour, log scale. Yellow is brighter than the text around the image, black is the page background. The white screenshot is brighter than the text almost everywhere; afterwards nothing passes 0.4× of it: the text and the bars, capped at #999, are the brightest parts. The photo keeps its structure and moves down the scale as a whole.</figcaption></figure>
 
-// 1. glare
-{
-  const svg = document.getElementById('glare');
-  const yText = hexY('#e7e9ea'), yPage = Math.max(0.02, 0 * 0.9 + yText * 0.1);
-  const L = 140, R = 780, T = 50, B = 410, lo = Math.log10(0.03), hi = Math.log10(20);
-  const X = v => L + (Math.log10(v) - lo) / (hi - lo) * (R - L);
-  const rowH = (B - T) / ROWS.length;
-  for (const v of [0.03, 0.1, 0.3, 1, 3, 10]) {
-    el(svg, 'line', { x1: X(v), x2: X(v), y1: T, y2: B, stroke: v === 1 || v === 3 ? '#555' : '#262626', 'stroke-dasharray': v === 3 ? '4 4' : 'none' });
-    el(svg, 'text', { x: X(v), y: B + 18, fill: '#8a8a8a', 'text-anchor': 'middle' }, v + '×');
-  }
-  el(svg, 'text', { x: X(1), y: T - 14, fill: '#bbb', 'text-anchor': 'middle' }, 'as bright as the page');
-  el(svg, 'text', { x: X(3), y: T - 30, fill: '#bbb', 'text-anchor': 'middle' }, 'T2 limit, 3×');
-  el(svg, 'text', { x: (L + R) / 2, y: B + 38, fill: '#9a9a9a', 'text-anchor': 'middle' }, 'mean luminance ÷ the page’s mean');
-  ROWS.forEach((r, k) => {
-    const y = T + rowH * (k + 0.5), a = r.before / yPage, b = r.after / yPage;
-    el(svg, 'text', { x: L - 12, y: y + 4, fill: '#ddd', 'text-anchor': 'end' }, r.name);
-    el(svg, 'line', { x1: X(b), x2: X(a), y1: y, y2: y, stroke: '#3a3a3a', 'stroke-width': 3, 'stroke-linecap': 'round' });
-    el(svg, 'circle', { cx: X(a), cy: y, r: 6, fill: 'var(--before)' });
-    el(svg, 'circle', { cx: X(b), cy: y, r: 6, fill: 'var(--after)' });
-    el(svg, 'text', { x: X(a) + 10, y: y + 4, fill: '#8a8a8a' }, a.toFixed(1) + '×');
-    el(svg, 'text', { x: X(b) - 10, y: y + 4, fill: '#8a8a8a', 'text-anchor': 'end' }, b.toFixed(2) + '×');
-  });
-}
+<h2>4. Colour ramps</h2>
+<p>Like Ottosson’s Oklab post: gradients run through each method and shown as strips, so you see what happens to every grey and every shade of a colour.</p>
+<figure>
+<div class="ramps">
+<span>Original</span><img src="r-orig.webp" alt="Grey ramp, then black to colour to white for red, blue, green and yellow">
+<span>CSS invert + hue-rotate(180°)</span><img src="r-css.webp" alt="The ramps inverted">
+<span>Midnight Dimsum, text zones</span><img src="r-text.webp" alt="The ramps as text zones are mapped">
+<span>Midnight Dimsum, photos</span><img src="r-photo.webp" alt="The ramps as photos are dimmed">
+</div>
+<figcaption><b>Figure.</b> A grey ramp and X’s red, blue, green and yellow from black through the colour to white. CSS inversion turns white into black but leaves mid-tones in the middle and shifts hues. In text zones Midnight Dimsum maps white paper to the page background and black ink to grey no brighter than #999, and colours keep their hue and their own lightness, capped at the text level. Photos keep their order: every tone is scaled so that white lands at the white level.</figcaption></figure>
 
-// 2. transfer curves
-{
-  const svg = document.getElementById('curves');
-  const L0 = 90, R = 770, T = 20, B = 500, X = v => L0 + v / 100 * (R - L0), Y = v => B - v / 100 * (B - T);
-  for (const v of [0, 20, 40, 60, 80, 100]) {
-    el(svg, 'line', { x1: X(v), x2: X(v), y1: T, y2: B, stroke: '#262626' }); el(svg, 'line', { x1: L0, x2: R, y1: Y(v), y2: Y(v), stroke: '#262626' });
-    el(svg, 'text', { x: X(v), y: B + 18, fill: '#8a8a8a', 'text-anchor': 'middle' }, v);
-    el(svg, 'text', { x: L0 - 10, y: Y(v) + 4, fill: '#8a8a8a', 'text-anchor': 'end' }, v);
-  }
-  el(svg, 'text', { x: (L0 + R) / 2, y: B + 44, fill: '#bbb', 'text-anchor': 'middle', class: 'math' }, 'input L*  (black → white)');
-  el(svg, 'text', { x: 24, y: (T + B) / 2, fill: '#bbb', 'text-anchor': 'middle', class: 'math', transform: `rotate(-90 24 ${(T + B) / 2})` }, 'output L*');
-  const wY = lin(0.6), capL = lstar(wY);
-  el(svg, 'line', { x1: L0, x2: R, y1: Y(capL), y2: Y(capL), stroke: '#777', 'stroke-dasharray': '4 4' });
-  el(svg, 'text', { x: R - 4, y: Y(capL) - 6, fill: '#bbb', 'text-anchor': 'end', class: 'math' }, 'text cap = w = #999');
-  const bgToe = toe(Math.cbrt(hexY('#000000'))), txToe = Math.min(toe(Math.cbrt(hexY('#e7e9ea'))), toe(Math.cbrt(wY)));
-  const curves = [
-    ['#666', L => L],
-    ['var(--inv)', L => lstar(lin(1 - enc(fromL(L))))],
-    ['#b38cff', L => lstar(fromL(L) * wY)],
-    ['var(--after)', L => { const t = 1 - toe(Math.cbrt(fromL(L))); return lstar(toeInv(bgToe + t * (txToe - bgToe)) ** 3); }],
-  ];
-  for (const [color, f] of curves) {
-    let d = ''; for (let L = 0; L <= 100; L += 0.5) d += (L ? 'L' : 'M') + X(L).toFixed(1) + ' ' + Y(Math.max(0, f(L))).toFixed(1);
-    el(svg, 'path', { d, fill: 'none', stroke: color, 'stroke-width': color === '#666' ? 1.5 : 3, 'stroke-linejoin': 'round' });
-  }
-  ['text zones:', 'black ink → text grey,', 'white paper → background'].forEach((t, k) => el(svg, 'text', { x: X(3), y: Y(37) + k * 16, fill: 'var(--after)' }, t));
-  el(svg, 'text', { x: X(97), y: Y(70), fill: '#b38cff', 'text-anchor': 'end' }, 'photos: order kept, white → w');
-  el(svg, 'text', { x: X(14), y: Y(92), fill: 'var(--inv)' }, 'a mid-grey stays mid-grey: photos become negatives');
-}
-</script></body></html>
+<h2>5. The pipeline</h2>
+<p>Like Durand and Dorsey’s base/detail figure: one image through each step, with the intermediate results.</p>
+<figure>
+<div class="grid g5"><div class="colhead">Input</div><div class="colhead">1. Text zone</div><div class="colhead">2. Inverted</div><div class="colhead">3. Dimmed</div><div class="colhead">4. Joined</div></div>
+<div class="grid g5 row"><img src="p-chart-1.webp" alt="Chart, step 1"><img src="p-chart-2.webp" alt="Chart, step 2"><img src="p-chart-3.webp" alt="Chart, step 3"><img src="p-chart-4.webp" alt="Chart, step 4"><img src="p-chart-5.webp" alt="Chart, step 5"></div>
+<div class="grid g5 row"><img src="p-article-1.webp" alt="Article, step 1"><img src="p-article-2.webp" alt="Article, step 2"><img src="p-article-3.webp" alt="Article, step 3"><img src="p-article-4.webp" alt="Article, step 4"><img src="p-article-5.webp" alt="Article, step 5"></div>
+<figcaption><b>Figure.</b> 1: the text zone (blue) is the flat light region touching the border and the ink on it; the rest (orange) is photo. 2: the text zone, inverted into the page’s range. 3: the photo, dimmed by one gain. 4: the two joined, taking the darker of the two within 2 px of the boundary.</figcaption></figure>
+</main></body></html>
