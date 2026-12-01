@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midnight Dimsum: five figure options</title><meta name="robots" content="noindex">
+<style>
+:root { color-scheme: dark; --bg:#141414; --card:#1b1b1b; --line:#2c2c2c; --fg:#e8e8e8; --sub:#9a9a9a; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 48px 20px 96px; }
+h1 { font-size: 1.6rem; margin: 0 0 .5rem; } h2 { font-size: 1.25rem; margin: 3.5rem 0 .3rem; }
+p { color: var(--sub); margin: .3rem 0 1rem; max-width: 70ch; }
+figure { margin: 1rem 0 0; padding: 20px; background: #000; border: 1px solid var(--line); border-radius: 12px; }
+figcaption { margin-top: 16px; font-size: .85rem; color: var(--sub); line-height: 1.55; max-width: 80ch; }
+img { display:block; width:100%; height:auto; border-radius: 4px; image-rendering: auto; }
+.pix img { image-rendering: pixelated; }
+.grid { display:grid; gap: 10px; align-items: end; } .grid > * { min-width: 0; }
+.g4 { grid-template-columns: repeat(4, 1fr); } .g5 { grid-template-columns: repeat(5, 1fr); } .g3 { grid-template-columns: 1fr 1.6fr 1.6fr; } .g2 { grid-template-columns: repeat(2, 1fr); }
+.lab { font-size: .78rem; color: var(--sub); margin-top: 6px; } .lab b { color: var(--fg); font-weight: 600; }
+.colhead { font-size: .8rem; color: var(--fg); font-weight: 600; text-align: left; }
+.row + .row { margin-top: 14px; }
+.ramps { display:grid; grid-template-columns: 170px 1fr; gap: 8px 14px; align-items: center; }
+.ramps span { font-size: .8rem; color: var(--sub); text-align: right; }
+.bar { display:flex; align-items:center; gap: 10px; margin-top: 14px; font-size: .75rem; color: var(--sub); } .bar img { width: 420px; max-width: 60%; height: 14px; border-radius: 2px; }
+@media (max-width: 700px) { .g4, .g5 { grid-template-columns: repeat(2, 1fr); } .g3 { grid-template-columns: 1fr; } .ramps { grid-template-columns: 1fr; } .ramps span { text-align: left; } }
+</style></head><body><main>
+<h1>Midnight Dimsum: five figure options</h1>
+<p>Temporary page. Each option follows how papers and technical blogs show colour and lightness transformations (notes in <code>.workplace/docs/midnight-dimsum-figures-research.md</code>). Every image is the demo’s own sample run through the engine the post ships, on X’s dark page.</p>
+
+<h2>1. The same image, every method</h2>
+<p>Like Chameleon’s Figure 1 and WebKit’s Adaptive Dark Mode post: one input per row, the naive methods next to ours, each column labelled.</p>
+<figure>
+<div class="grid g4"><div class="colhead">Original</div><div class="colhead">CSS brightness(.6)</div><div class="colhead">CSS invert + hue-rotate(180°)</div><div class="colhead">Midnight Dimsum</div></div>
+<div class="grid g4 row"><div><img src="g-chart-none.webp" alt="Chart, none"><div class="lab">mean 1.08× the text</div></div><div><img src="g-chart-cssBrightness.webp" alt="Chart, cssBrightness"><div class="lab">mean 0.34× the text</div></div><div><img src="g-chart-cssInvertHue.webp" alt="Chart, cssInvertHue"><div class="lab">mean 0.05× the text</div></div><div><img src="g-chart-textInvert.webp" alt="Chart, textInvert"><div class="lab">mean 0.02× the text</div></div></div>
+<div class="grid g4 row"><div><img src="g-article-none.webp" alt="Article, none"><div class="lab">mean 1.06× the text</div></div><div><img src="g-article-cssBrightness.webp" alt="Article, cssBrightness"><div class="lab">mean 0.34× the text</div></div><div><img src="g-article-cssInvertHue.webp" alt="Article, cssInvertHue"><div class="lab">mean 0.06× the text</div></div><div><img src="g-article-textInvert.webp" alt="Article, textInvert"><div class="lab">mean 0.03× the text</div></div></div>
+<div class="grid g4 row"><div><img src="g-landscape-none.webp" alt="Photo, none"><div class="lab">mean 0.39× the text</div></div><div><img src="g-landscape-cssBrightness.webp" alt="Photo, cssBrightness"><div class="lab">mean 0.13× the text</div></div><div><img src="g-landscape-cssInvertHue.webp" alt="Photo, cssInvertHue"><div class="lab">mean 0.40× the text</div></div><div><img src="g-landscape-textInvert.webp" alt="Photo, textInvert"><div class="lab">mean 0.13× the text</div></div></div>
+<figcaption><b>Figure.</b> Three images from the feed on X’s dark page. Dimming everything by the same amount (brightness(.6)) leaves white screenshots as grey slabs. The usual CSS inversion fixes the screenshots but turns the photo into a negative. Midnight Dimsum inverts only the text zones and dims the photo. Under each image, its mean luminance as a multiple of the page text’s.</figcaption></figure>
+
+<h2>2. Magnified crops</h2>
+<p>Like tone-mapping papers: boxes on the full image, crops enlarged 5× without smoothing, to show artefacts. Here 0.1.0 against the current engine, on the three defects fixed this week.</p>
+<figure class="pix">
+<div class="grid g3"><div class="colhead">Where</div><div class="colhead">0.1.0</div><div class="colhead">Now</div></div>
+<div class="grid g3 row"><div><img src="c-overview.webp" alt="The chart with three boxes"><div class="lab">The three crops</div></div><div><img src="c-bars-old.webp" alt="Bars in 0.1.0"><div class="lab"><b>Bars</b>: one blue, two treatments</div></div><div><img src="c-bars-now.webp" alt="Bars now"><div class="lab">one blue</div></div></div>
+<div class="grid g3 row"><div></div><div><img src="c-avatar-old.webp" alt="Avatar in 0.1.0"><div class="lab"><b>Avatar</b>: dimmed as a photo, darker than the bars’ blue</div></div><div><img src="c-avatar-now.webp" alt="Avatar now"><div class="lab">the same blue as the bars, edges fading into the page</div></div></div>
+<div class="grid g3 row"><div></div><div><img src="c-link-old.webp" alt="Link in 0.1.0"><div class="lab"><b>Blue link text</b>: pale, glowing edges</div></div><div><img src="c-link-now.webp" alt="Link now"><div class="lab">the link’s own blue</div></div></div>
+<figcaption><b>Figure.</b> Three crops of the chart screenshot after Midnight Dimsum, enlarged 5× with no smoothing. In 0.1.0, tall bars were dimmed as photos and short ones kept as ink, the avatar was dimmed as a photo too, and the anti-aliased edges of blue text came out paler than the text itself.</figcaption></figure>
+
+<h2>3. False-colour luminance</h2>
+<p>Like glare studies in lighting design: every pixel coloured by its luminance, on one fixed log scale for all images, with a colour bar.</p>
+<figure>
+<div class="grid g4"><div class="colhead">Chart</div><div class="colhead">Chart, Midnight Dimsum</div><div class="colhead">Photo</div><div class="colhead">Photo, Midnight Dimsum</div></div>
+<div class="grid g4 row"><img src="f-chart-orig.webp" alt="Luminance map of the chart"><img src="f-chart-now.webp" alt="Luminance map of the chart after Midnight Dimsum"><img src="f-landscape-orig.webp" alt="Luminance map of the photo"><img src="f-landscape-now.webp" alt="Luminance map of the photo after Midnight Dimsum"></div>
+<div class="bar"><span>0.003×</span><img src="f-bar.webp" alt=""><span>1.25× the page text</span></div>
+<figcaption><b>Figure.</b> Luminance of each pixel as a multiple of X’s text colour, log scale. Yellow is brighter than the text around the image, black is the page background. The white screenshot is brighter than the text almost everywhere; afterwards nothing passes 0.4× of it: the text and the bars, capped at #999, are the brightest parts. The photo keeps its structure and moves down the scale as a whole.</figcaption></figure>
+
+<h2>4. Colour ramps</h2>
+<p>Like Ottosson’s Oklab post: gradients run through each method and shown as strips, so you see what happens to every grey and every shade of a colour.</p>
+<figure>
+<div class="ramps">
+<span>Original</span><img src="r-orig.webp" alt="Grey ramp, then black to colour to white for red, blue, green and yellow">
+<span>CSS invert + hue-rotate(180°)</span><img src="r-css.webp" alt="The ramps inverted">
+<span>Midnight Dimsum, text zones</span><img src="r-text.webp" alt="The ramps as text zones are mapped">
+<span>Midnight Dimsum, photos</span><img src="r-photo.webp" alt="The ramps as photos are dimmed">
+</div>
+<figcaption><b>Figure.</b> A grey ramp and X’s red, blue, green and yellow from black through the colour to white. CSS inversion turns white into black but leaves mid-tones in the middle and shifts hues. In text zones Midnight Dimsum maps white paper to the page background and black ink to grey no brighter than #999, and colours keep their hue and their own lightness, capped at the text level. Photos keep their order: every tone is scaled so that white lands at the white level.</figcaption></figure>
+
+<h2>5. The pipeline</h2>
+<p>Like Durand and Dorsey’s base/detail figure: one image through each step, with the intermediate results.</p>
+<figure>
+<div class="grid g5"><div class="colhead">Input</div><div class="colhead">1. Text zone</div><div class="colhead">2. Inverted</div><div class="colhead">3. Dimmed</div><div class="colhead">4. Joined</div></div>
+<div class="grid g5 row"><img src="p-chart-1.webp" alt="Chart, step 1"><img src="p-chart-2.webp" alt="Chart, step 2"><img src="p-chart-3.webp" alt="Chart, step 3"><img src="p-chart-4.webp" alt="Chart, step 4"><img src="p-chart-5.webp" alt="Chart, step 5"></div>
+<div class="grid g5 row"><img src="p-article-1.webp" alt="Article, step 1"><img src="p-article-2.webp" alt="Article, step 2"><img src="p-article-3.webp" alt="Article, step 3"><img src="p-article-4.webp" alt="Article, step 4"><img src="p-article-5.webp" alt="Article, step 5"></div>
+<figcaption><b>Figure.</b> 1: the text zone (blue) is the flat light region touching the border and the ink on it; the rest (orange) is photo. 2: the text zone, inverted into the page’s range. 3: the photo, dimmed by one gain. 4: the two joined, taking the darker of the two within 2 px of the boundary.</figcaption></figure>
+</main></body></html>
