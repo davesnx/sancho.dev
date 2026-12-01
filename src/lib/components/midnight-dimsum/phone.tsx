@@ -38,7 +38,6 @@ const screenClass = css`
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   font-size: 3.9cqw;
   line-height: 1.35;
-  transition: filter 400ms cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   flex-direction: column;
 `;
@@ -145,7 +144,6 @@ const roundedClass = css`
   margin-top: 2.4cqw;
   border-radius: 3.2cqw;
   overflow: hidden;
-  border: 1px solid var(--line);
 `;
 
 const actionsClass = css`
@@ -255,14 +253,12 @@ function PostView({ item }: { item: FeedItem }) {
 export function Phone({
   app,
   items,
-  filter,
   label,
   feedRef,
   onScroll,
 }: {
   app: App;
   items: readonly FeedItem[];
-  filter: string;
   label: string;
   feedRef?: Ref<HTMLDivElement>;
   onScroll?: () => void;
@@ -273,7 +269,6 @@ export function Phone({
     '--sub': app.secondary,
     '--line': app.border,
     '--accent': app.accent,
-    filter,
   } as CSSProperties;
   return (
     <div className={shellClass} role="img" aria-label={label}>

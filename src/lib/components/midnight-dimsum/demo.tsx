@@ -12,27 +12,7 @@ import type { Info } from './engine';
 import { POSTS } from './feed';
 import { Phone } from './phone';
 import { SAMPLES } from './sample';
-import type { Display } from './state';
 import { useDemo } from './state';
-
-const SETTINGS: { key: keyof Display; label: string; detail: string }[] = [
-  {
-    key: 'red',
-    label: 'Color Filters: red',
-    detail: 'Color Tint, full intensity. Glare is then measured on red.',
-  },
-  { key: 'whitePoint', label: 'Reduce White Point', detail: 'Bright colours at 75 %.' },
-  { key: 'nightShift', label: 'Night Shift', detail: 'Warmer colours after sunset.' },
-];
-
-/** What a phone screen looks like with the display settings on. */
-function screenFilter(d: Display) {
-  return (
-    [d.nightShift && 'url(#md-night-shift)', d.whitePoint && 'brightness(0.75)', d.red && 'url(#md-red-tint)']
-      .filter(Boolean)
-      .join(' ') || 'none'
-  );
-}
 
 const pct = (v: number) => `${Math.round(v * 100)} %`;
 
@@ -45,138 +25,6 @@ function describe(info: Info, ms: number) {
     .filter(Boolean)
     .join(' · ');
 }
-
-const stageClass = css`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 40px;
-  align-items: start;
-
-  @media (max-width: ${breakpoints.desktop.width + 100}px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
-const controlsClass = css`
-  position: sticky;
-  top: 24px;
-  margin-top: 38px;
-
-  @media (max-width: ${breakpoints.desktop.width + 100}px) {
-    position: static;
-    width: 100%;
-    max-width: 560px;
-    margin: 8px auto 0;
-  }
-`;
-
-const groupLabelClass = css`
-  display: block;
-  margin: 0 0 10px 4px;
-  font-size: ${fonts.fontSizeN2};
-  color: ${colors.textSecondary};
-  letter-spacing: 0.02em;
-`;
-
-const settingsClass = css`
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-radius: 14px;
-  overflow: hidden;
-  background: ${colors.backgroundSecondary};
-  border: 1px solid ${colors.borderStrong};
-
-  /* ul&& outranks the blog post's list rules (padding, margins, the dash marker). */
-  ul&& {
-    margin: 0;
-    padding: 0;
-  }
-
-  ul&& > li {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin: 0;
-    padding: 9px 16px;
-    line-height: normal;
-  }
-
-  ul&& > li::before {
-    content: none;
-  }
-
-  li + li {
-    border-top: 1px solid ${colors.borderStrong};
-  }
-
-  li > div {
-    flex: 1;
-    min-width: 0;
-  }
-
-  b {
-    display: block;
-    font-weight: 500;
-    color: ${colors.textAccent};
-    font-size: ${fonts.fontSizeN1};
-  }
-
-  small {
-    display: block;
-    margin-top: 2px;
-    font-size: 0.72rem;
-    line-height: 1.45;
-    color: ${colors.textSecondary};
-  }
-`;
-
-const switchClass = css`
-  position: relative;
-  flex: none;
-  width: 51px;
-  height: 31px;
-  padding: 0;
-  border: 0;
-  border-radius: 99px;
-  background: ${colors.borderStrong};
-  cursor: pointer;
-  transition: background 250ms ease-out;
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 27px;
-    height: 27px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 3px 8px rgb(0 0 0 / 0.25);
-    transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  &[aria-checked='true'] {
-    background: #34c759;
-  }
-
-  &[aria-checked='true']::after {
-    transform: translateX(20px);
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${colors.textAccent};
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &,
-    &::after {
-      transition: none;
-    }
-  }
-`;
 
 const phonesClass = css`
   display: grid;
@@ -223,29 +71,6 @@ const statsClass = css`
 const errorClass = css`
   margin: 16px 0 0;
   color: #ff6b6b;
-`;
-
-const pauseClass = css`
-  display: block;
-  margin: 6px auto 0;
-  padding: 4px 12px;
-  border-radius: 99px;
-  border: 1px solid ${colors.borderStrong};
-  background: transparent;
-  color: ${colors.textSecondary};
-  font: inherit;
-  font-size: ${fonts.fontSizeN2};
-  line-height: 1.4;
-  cursor: pointer;
-
-  &:hover {
-    color: ${colors.textAccent};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${colors.textAccent};
-    outline-offset: 2px;
-  }
 `;
 
 /** One screen height every this many seconds. */
@@ -327,8 +152,7 @@ function useCentredSample(
 }
 
 export function Demo() {
-  const { app, display, toggle, sources, results, keyOf, active, setActive, result, pending, error } = useDemo();
-  const [paused, setPaused] = useState(false);
+  const { app, sources, results, active, setActive, error } = useDemo();
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
@@ -339,7 +163,7 @@ export function Demo() {
     return () => q.removeEventListener('change', on);
   }, []);
 
-  const playing = !paused && !reduced;
+  const playing = !reduced;
   const { left, right, onLeft, onRight } = useSyncedScroll(playing);
   useCentredSample(left, setActive, Object.keys(sources).length > 0);
 
@@ -349,89 +173,46 @@ export function Demo() {
     return {
       ...p,
       image: p.sample ? (r?.image ?? sources[p.sample] ?? null) : null,
-      pending: !!p.sample && r?.key !== keyOf(p.sample),
+      pending: !!p.sample && !r,
     };
   });
   const name = SAMPLES.find((x) => x.id === active)?.name;
-  const filter = screenFilter(display);
+  const current = results[active];
 
   return (
     <div>
-      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
-        <defs>
-          <filter id="md-red-tint" colorInterpolationFilters="sRGB">
-            <feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" />
-          </filter>
-          <filter id="md-night-shift" colorInterpolationFilters="sRGB">
-            <feColorMatrix type="matrix" values="1 0 0 0 0  0 0.82 0 0 0  0 0 0.55 0 0  0 0 0 1 0" />
-          </filter>
-        </defs>
-      </svg>
-
-      <div className={stageClass}>
-        <div>
-          <div className={phonesClass}>
-            <figure style={{ margin: 0 }}>
-              <figcaption className={phoneCaptionClass}>{app.name}, dark mode</figcaption>
-              <Phone
-                app={app}
-                items={original}
-                filter={filter}
-                feedRef={left}
-                onScroll={onLeft}
-                label={`${app.name} in dark mode, a feed of white screenshots and photos as they are today`}
-              />
-            </figure>
-            <figure style={{ margin: 0 }}>
-              <figcaption className={phoneCaptionClass}>
-                <strong>+ Midnight Dimsum</strong>
-              </figcaption>
-              <Phone
-                app={app}
-                items={dimmed}
-                filter={filter}
-                feedRef={right}
-                onScroll={onRight}
-                label={`${app.name} in dark mode, the same feed after Midnight Dimsum`}
-              />
-            </figure>
-          </div>
-          <p className={statsClass} aria-live="polite" data-pending={pending ? 'true' : 'false'}>
-            {result && name ? `${name}: ${describe(result.info, result.ms)}` : 'Dimming…'}
-          </p>
-          {!reduced && (
-            <button type="button" className={pauseClass} aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-              {paused ? 'Play the feed' : 'Pause the feed'}
-            </button>
-          )}
-          {error && (
-            <p className={errorClass} role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-        <div className={controlsClass}>
-          <span className={groupLabelClass}>Display, as on an iPhone at night</span>
-          <ul className={settingsClass}>
-            {SETTINGS.map((s) => (
-              <li key={s.key}>
-                <div>
-                  <b id={`md-${s.key}`}>{s.label}</b>
-                  <small>{s.detail}</small>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  className={switchClass}
-                  aria-checked={display[s.key]}
-                  aria-labelledby={`md-${s.key}`}
-                  onClick={() => toggle(s.key)}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
+      <div className={phonesClass}>
+        <figure style={{ margin: 0 }}>
+          <figcaption className={phoneCaptionClass}>{app.name}, dark mode</figcaption>
+          <Phone
+            app={app}
+            items={original}
+            feedRef={left}
+            onScroll={onLeft}
+            label={`${app.name} in dark mode, a feed of white screenshots and photos as they are today`}
+          />
+        </figure>
+        <figure style={{ margin: 0 }}>
+          <figcaption className={phoneCaptionClass}>
+            <strong>+ Midnight Dimsum</strong>
+          </figcaption>
+          <Phone
+            app={app}
+            items={dimmed}
+            feedRef={right}
+            onScroll={onRight}
+            label={`${app.name} in dark mode, the same feed after Midnight Dimsum`}
+          />
+        </figure>
       </div>
+      <p className={statsClass} aria-live="polite" data-pending={current ? 'false' : 'true'}>
+        {current && name ? `${name}: ${describe(current.info, current.ms)}` : 'Dimming…'}
+      </p>
+      {error && (
+        <p className={errorClass} role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -43,6 +43,50 @@ Within 2 px of a boundary between page and photo, each pixel takes whichever tre
 
 </DemoProvider>
 
+## Install it
+
+The code is on GitHub at [davesnx/midnight-dimsum](https://github.com/davesnx/midnight-dimsum): the algorithm is a Rust crate with no dependencies, compiled to WebAssembly for browsers, Node and Bun.
+
+{/* REVIEW (David): the repository is private and the package is not on npm until the license is chosen (decision 15). Before publishing, make the repository public, and replace the build-from-source steps with `npm install midnight-dimsum` once it is released. */}
+
+The JavaScript package runs on Node 22 or later and Bun 1.4 or later. It is not on npm yet, so build it from the repository; you need Rust and Node, and `make setup` installs the Rust toolchain and wasm-bindgen:
+
+```sh
+git clone https://github.com/davesnx/midnight-dimsum
+cd midnight-dimsum
+make setup
+make pkg
+npm install ./packages/midnight-dimsum
+```
+
+`dim` takes RGBA pixels and the two colours of the page the image sits on, and returns the dimmed pixels with what it found:
+
+```js
+import { dim } from "midnight-dimsum";
+
+const out = dim({ width, height, data }, { bg: "#000000", text: "#e7e9ea" });
+// out.data: RGBA8 pixels; out.info: { textZone, lightShare, level, gain }
+```
+
+Decoding and encoding are yours. With [sharp](https://sharp.pixelplumbing.com):
+
+```js
+const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+dim({ width: info.width, height: info.height, data }, { bg: "#000000", text: "#e7e9ea", inPlace: true });
+await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).webp().toFile(output);
+```
+
+## The bench
+
+Midnight Dimsum is tuned on a bench that ships with the code: about 200 real feed images, every transform side by side with its metrics, a dark feed to scroll at night, and the stats behind each version. To run it from the repository:
+
+```sh
+make fetch-corpus
+make serve
+```
+
+`make fetch-corpus` downloads the images from Reddit and Hacker News, and `make serve` builds the WebAssembly and serves the bench at `http://127.0.0.1:4719/bench/`. Drop your own images into `corpus/images/` and they show up next to the others.
+
 ## Prior work
 
 - [Chromium Auto Dark Mode](https://source.chromium.org/chromium/chromium/src/+/main:third_party/blink/renderer/platform/graphics/dark_mode_image_classifier.cc) classifies images up to 64×64 CSS px with a decision tree and a small network, and inverts HSL lightness in linear light. Larger images are never touched.
