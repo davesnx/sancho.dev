@@ -4,9 +4,9 @@ import type { ReactNode } from 'react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 import type { App } from './apps';
-import { APPS } from './apps';
+import { X } from './apps';
 import type { Dimmer, Info } from './engine';
-import { createDimmer, decode } from './engine';
+import { createDimmer } from './engine';
 import { SAMPLES } from './sample';
 
 export type Display = { red: boolean; whitePoint: boolean; nightShift: boolean };
@@ -17,12 +17,18 @@ export type Result = { image: ImageData; info: Info; ms: number; key: string };
 
 type State = {
   app: App;
-  setApp: (app: App) => void;
   display: Display;
   toggle: (key: keyof Display) => void;
+  /** Every sample image, by sample id, once loaded. */
+  sources: Record<string, ImageData>;
+  /** Its dimmed version, once the worker has returned it. */
+  results: Record<string, Result>;
+  /** The key a result must have to match the current settings. */
+  keyOf: (id: string) => string;
+  /** The sample in view in the phones, which the figures describe. */
+  active: string;
+  setActive: (id: string) => void;
   source: Source | null;
-  pick: (id: string) => void;
-  load: (blob: Blob | null | undefined) => Promise<void>;
   result: Result | null;
   pending: boolean;
   error: string | null;
@@ -36,83 +42,69 @@ export function useDemo(): State {
   return s;
 }
 
-/** Holds the image, the feed and the display settings shared by the phones and the figures. */
+/** Holds the feed's images, their dimmed versions and the display settings shared by the phones and the figures. */
 export function DemoProvider({ children }: { children: ReactNode }) {
   const dimmer = useRef<Dimmer | null>(null);
-  const [app, setApp] = useState<App>(APPS[0] as App);
   const [display, setDisplay] = useState<Display>({ red: false, whitePoint: false, nightShift: false });
-  const [source, setSource] = useState<Source | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
+  const [sources, setSources] = useState<Record<string, ImageData>>({});
+  const [results, setResults] = useState<Record<string, Result>>({});
+  const [active, setActive] = useState<string>(SAMPLES[0]?.id ?? '');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     dimmer.current = createDimmer();
-    const first = SAMPLES[0];
-    first?.load().then((image) => setSource((cur) => cur ?? { id: first.id, image }));
-    return () => dimmer.current?.close();
-  }, []);
-
-  const key = source ? `${source.id}|${app.bg}|${app.text}|${display.red}` : '';
-
-  useEffect(() => {
-    if (!source || !dimmer.current) return;
     let current = true;
-    dimmer.current.dim(source.image, app, display.red).then(
-      (r) => {
-        if (!current) return;
-        setResult({ ...r, key });
-        setError(null);
-      },
-      (e: Error) => current && setError(`Midnight Dimsum failed on this image: ${e.message}`),
-    );
+    for (const s of SAMPLES) {
+      s.load().then(
+        (image) => current && setSources((cur) => ({ ...cur, [s.id]: image })),
+        (e: Error) => current && setError(`Could not load the ${s.name} sample: ${e.message}`),
+      );
+    }
     return () => {
       current = false;
+      dimmer.current?.close();
     };
-  }, [source, app, display.red, key]);
-
-  const pick = useCallback((id: string) => {
-    const s = SAMPLES.find((x) => x.id === id);
-    s?.load().then(
-      (image) => setSource({ id: s.id, image }),
-      (e: Error) => setError(`Could not load the sample: ${e.message}`),
-    );
   }, []);
 
-  const load = useCallback(async (blob: Blob | null | undefined) => {
-    if (!blob?.type.startsWith('image/')) {
-      setError('That file is not an image. Try a PNG, JPEG or WebP.');
-      return;
-    }
-    try {
-      setSource({ id: `upload-${Date.now()}`, image: await decode(blob) });
-    } catch (e) {
-      setError(`Could not read the image: ${(e as Error).message}`);
-    }
-  }, []);
+  const keyOf = useCallback((id: string) => `${id}|${display.red}`, [display.red]);
 
+  // Dim every loaded image once per setting. Requests are remembered by key,
+  // so an image that loads later does not re-send the others; a result for an
+  // older setting stays until the new one replaces it (`pending` tells them apart).
+  const requested = useRef(new Set<string>());
   useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith('image/'));
-      if (item) load(item.getAsFile());
-    };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
-  }, [load]);
+    const d = dimmer.current;
+    if (!d) return;
+    for (const [id, image] of Object.entries(sources)) {
+      const key = keyOf(id);
+      if (requested.current.has(key)) continue;
+      requested.current.add(key);
+      d.dim(image, X, display.red).then(
+        (r) => setResults((cur) => ({ ...cur, [id]: { ...r, key } })),
+        (e: Error) => setError(`Midnight Dimsum failed on the ${id} sample: ${e.message}`),
+      );
+    }
+  }, [sources, keyOf, display.red]);
 
   const toggle = useCallback((k: keyof Display) => setDisplay((d) => ({ ...d, [k]: !d[k] })), []);
+
+  const image = sources[active];
+  const result = results[active] ?? null;
 
   return (
     <Context.Provider
       value={{
-        app,
-        setApp,
+        app: X,
         display,
         toggle,
-        source,
-        pick,
-        load,
+        sources,
+        results,
+        keyOf,
+        active,
+        setActive,
+        source: image ? { id: active, image } : null,
         result,
-        pending: !result || result.key !== key,
+        pending: !result || result.key !== keyOf(active),
         error,
       }}
     >

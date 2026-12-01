@@ -1,6 +1,6 @@
 'use client';
 
-import type { DragEvent } from 'react';
+import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 
 import { css } from '@linaria/core';
@@ -9,6 +9,7 @@ import breakpoints from '@/theme/constants';
 import fonts from '@/theme/fonts';
 import { colors } from '@/theme/theme';
 import type { Info } from './engine';
+import { POSTS } from './feed';
 import { Phone } from './phone';
 import { SAMPLES } from './sample';
 import type { Display } from './state';
@@ -75,66 +76,6 @@ const groupLabelClass = css`
   font-size: ${fonts.fontSizeN2};
   color: ${colors.textSecondary};
   letter-spacing: 0.02em;
-`;
-
-const samplesClass = css`
-  border: 0;
-  padding: 0;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0 0 24px;
-
-  @media (max-width: ${breakpoints.desktop.width}px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  button {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 6px;
-    border-radius: 12px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: ${colors.textSecondary};
-    font: inherit;
-    font-size: ${fonts.fontSizeN2};
-    line-height: 1.3;
-    cursor: pointer;
-  }
-
-  button:hover {
-    color: ${colors.textAccent};
-  }
-
-  button[aria-pressed='true'] {
-    border-color: ${colors.borderSubtle};
-    background: ${colors.backgroundSecondary};
-    color: ${colors.textAccent};
-  }
-
-  button:focus-visible {
-    outline: 2px solid ${colors.textAccent};
-    outline-offset: 2px;
-  }
-
-  canvas {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    border-radius: 8px;
-    background: #fff;
-  }
-`;
-
-const sectionTitleClass = css`
-  margin: 88px 0 20px;
-  text-align: center;
-  font-size: ${fonts.fontSize3};
-  color: ${colors.textAccent};
 `;
 
 const settingsClass = css`
@@ -279,115 +220,139 @@ const statsClass = css`
   font-variant-numeric: tabular-nums;
 `;
 
-const tryClass = css`
-  padding: 32px;
-  border-radius: 20px;
-  border: 1px dashed ${colors.borderSubtle};
-  text-align: center;
-  transition:
-    border-color 200ms ease-out,
-    background 200ms ease-out;
-
-  &[data-over='true'] {
-    border-color: ${colors.textAccent};
-    background: ${colors.backgroundHover};
-  }
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: ${fonts.fontSize2};
-    color: ${colors.textAccent};
-  }
-
-  p {
-    margin: 0 auto 20px;
-    max-width: 56ch;
-    color: ${colors.textProse};
-    line-height: 1.6;
-  }
-
-  @media (max-width: ${breakpoints.mobile.width}px) {
-    padding: 24px 16px;
-  }
-`;
-
-const buttonsClass = css`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-
-  button {
-    font: inherit;
-    font-size: ${fonts.fontSizeN1};
-    padding: 10px 18px;
-    border-radius: 99px;
-    border: 1px solid ${colors.borderStrong};
-    background: ${colors.backgroundSecondary};
-    color: ${colors.textAccent};
-    cursor: pointer;
-  }
-
-  button:hover {
-    background: ${colors.backgroundHover};
-  }
-
-  button[data-primary] {
-    background: ${colors.textAccent};
-    border-color: ${colors.textAccent};
-    color: ${colors.backgroundPrimary};
-  }
-
-  button[aria-pressed='true'] {
-    border-color: ${colors.textAccent};
-  }
-
-  button:focus-visible {
-    outline: 2px solid ${colors.textAccent};
-    outline-offset: 2px;
-  }
-`;
-
 const errorClass = css`
   margin: 16px 0 0;
   color: #ff6b6b;
 `;
 
-function Thumb({ load }: { load: () => Promise<ImageData> }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+const pauseClass = css`
+  display: block;
+  margin: 6px auto 0;
+  padding: 4px 12px;
+  border-radius: 99px;
+  border: 1px solid ${colors.borderStrong};
+  background: transparent;
+  color: ${colors.textSecondary};
+  font: inherit;
+  font-size: ${fonts.fontSizeN2};
+  line-height: 1.4;
+  cursor: pointer;
+
+  &:hover {
+    color: ${colors.textAccent};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${colors.textAccent};
+    outline-offset: 2px;
+  }
+`;
+
+/** One screen height every this many seconds. */
+const SECONDS_PER_SCREEN = 9;
+/** After the reader scrolls a phone by hand, the feed waits this long before moving again. */
+const IDLE_MS = 2500;
+
+/**
+ * Scrolls both feeds together. One position drives both `scrollTop`s; it
+ * wraps at half the scroll height, where the second copy of the posts starts.
+ * A hand scroll on either phone moves the other and pauses the motion.
+ */
+function useSyncedScroll(playing: boolean) {
+  const left = useRef<HTMLDivElement>(null);
+  const right = useRef<HTMLDivElement>(null);
+  const pos = useRef(0);
+  const touched = useRef(0);
+
   useEffect(() => {
-    let live = true;
-    load().then(
-      (image) => {
-        const canvas = ref.current;
-        if (!canvas || !live) return;
-        const full = new OffscreenCanvas(image.width, image.height);
-        full.getContext('2d')?.putImageData(image, 0, 0);
-        const scale = 240 / image.width;
-        canvas.width = 240;
-        canvas.height = Math.round(image.height * scale);
-        canvas.getContext('2d')?.drawImage(full, 0, 0, canvas.width, canvas.height);
-      },
-      () => {},
-    );
-    return () => {
-      live = false;
+    if (!playing) return;
+    let frame = 0;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(now - last, 100);
+      last = now;
+      const a = left.current;
+      const b = right.current;
+      if (a && b && now - touched.current > IDLE_MS) {
+        const half = a.scrollHeight / 2;
+        if (half > a.clientHeight) {
+          pos.current = (pos.current + (a.clientHeight / SECONDS_PER_SCREEN) * (dt / 1000)) % half;
+          a.scrollTop = pos.current;
+          b.scrollTop = pos.current;
+        }
+      }
+      frame = requestAnimationFrame(step);
     };
-  }, [load]);
-  return <canvas ref={ref} aria-hidden />;
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
+
+  const follow = (from: React.RefObject<HTMLDivElement | null>, to: React.RefObject<HTMLDivElement | null>) => () => {
+    const a = from.current;
+    const b = to.current;
+    if (!a || !b) return;
+    // Our own writes land within a pixel of `pos`; anything else is the reader.
+    if (Math.abs(a.scrollTop - pos.current) <= 2) return;
+    touched.current = performance.now();
+    const half = a.scrollHeight / 2;
+    if (a.scrollTop >= half) a.scrollTop -= half;
+    pos.current = a.scrollTop;
+    b.scrollTop = a.scrollTop;
+  };
+
+  return { left, right, onLeft: follow(left, right), onRight: follow(right, left) };
+}
+
+/** Reports the image post at the vertical centre of `feed`. */
+function useCentredSample(
+  feed: React.RefObject<HTMLDivElement | null>,
+  onSample: (id: string) => void,
+  ready: boolean,
+) {
+  useEffect(() => {
+    const root = feed.current;
+    if (!root || !ready) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const id = (e.target as HTMLElement).dataset.sample;
+          if (e.isIntersecting && id) onSample(id);
+        }
+      },
+      { root, rootMargin: '-50% 0px -50% 0px' },
+    );
+    for (const el of root.querySelectorAll('[data-sample]')) io.observe(el);
+    return () => io.disconnect();
+  }, [feed, onSample, ready]);
 }
 
 export function Demo() {
-  const { app, display, toggle, source, pick, load, result, pending, error } = useDemo();
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
+  const { app, display, toggle, sources, results, keyOf, active, setActive, result, pending, error } = useDemo();
+  const [paused, setPaused] = useState(false);
+  const [reduced, setReduced] = useState(false);
 
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault();
-    setOver(false);
-    load(e.dataTransfer.files[0]);
-  };
+  useEffect(() => {
+    const q = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduced(q.matches);
+    const on = () => setReduced(q.matches);
+    q.addEventListener('change', on);
+    return () => q.removeEventListener('change', on);
+  }, []);
 
+  const playing = !paused && !reduced;
+  const { left, right, onLeft, onRight } = useSyncedScroll(playing);
+  useCentredSample(left, setActive, Object.keys(sources).length > 0);
+
+  const original = POSTS.map((p) => ({ ...p, image: p.sample ? (sources[p.sample] ?? null) : null }));
+  const dimmed = POSTS.map((p) => {
+    const r = p.sample ? results[p.sample] : undefined;
+    return {
+      ...p,
+      image: p.sample ? (r?.image ?? sources[p.sample] ?? null) : null,
+      pending: !!p.sample && r?.key !== keyOf(p.sample),
+    };
+  });
+  const name = SAMPLES.find((x) => x.id === active)?.name;
   const filter = screenFilter(display);
 
   return (
@@ -410,9 +375,11 @@ export function Demo() {
               <figcaption className={phoneCaptionClass}>{app.name}, dark mode</figcaption>
               <Phone
                 app={app}
-                image={source?.image ?? null}
+                items={original}
                 filter={filter}
-                label={`${app.name} in dark mode with a white image, as it is today`}
+                feedRef={left}
+                onScroll={onLeft}
+                label={`${app.name} in dark mode, a feed of white screenshots and photos as they are today`}
               />
             </figure>
             <figure style={{ margin: 0 }}>
@@ -421,16 +388,27 @@ export function Demo() {
               </figcaption>
               <Phone
                 app={app}
-                image={result?.image ?? source?.image ?? null}
-                pending={pending}
+                items={dimmed}
                 filter={filter}
-                label={`${app.name} in dark mode with the same image after Midnight Dimsum`}
+                feedRef={right}
+                onScroll={onRight}
+                label={`${app.name} in dark mode, the same feed after Midnight Dimsum`}
               />
             </figure>
           </div>
           <p className={statsClass} aria-live="polite" data-pending={pending ? 'true' : 'false'}>
-            {result ? describe(result.info, result.ms) : 'Dimming…'}
+            {result && name ? `${name}: ${describe(result.info, result.ms)}` : 'Dimming…'}
           </p>
+          {!reduced && (
+            <button type="button" className={pauseClass} aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+              {paused ? 'Play the feed' : 'Pause the feed'}
+            </button>
+          )}
+          {error && (
+            <p className={errorClass} role="alert">
+              {error}
+            </p>
+          )}
         </div>
         <div className={controlsClass}>
           <span className={groupLabelClass}>Display, as on an iPhone at night</span>
@@ -454,57 +432,6 @@ export function Demo() {
           </ul>
         </div>
       </div>
-
-      <h2 id="md-try" className={sectionTitleClass}>
-        Try another image
-      </h2>
-      <fieldset className={samplesClass} aria-labelledby="md-try">
-        {SAMPLES.map((s) => (
-          <button key={s.id} type="button" aria-pressed={source?.id === s.id} onClick={() => pick(s.id)}>
-            <Thumb load={s.load} />
-            {s.name}
-          </button>
-        ))}
-      </fieldset>
-
-      <section
-        id="try"
-        className={tryClass}
-        data-over={over}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={onDrop}
-        aria-label="Upload your own image"
-      >
-        <h3>Upload your own</h3>
-        <p>
-          Drop, paste or choose a bright image. Both phones show it. Midnight Dimsum runs as WebAssembly in your
-          browser, so the image never leaves your device.
-        </p>
-        <div className={buttonsClass}>
-          <button type="button" data-primary onClick={() => fileInput.current?.click()}>
-            Choose an image
-          </button>
-        </div>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => {
-            load(e.target.files?.[0]);
-            e.target.value = '';
-          }}
-        />
-        {error && (
-          <p className={errorClass} role="alert">
-            {error}
-          </p>
-        )}
-      </section>
     </div>
   );
 }

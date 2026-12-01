@@ -367,11 +367,11 @@ export function SpectrumFigure() {
           ))}
         </div>
         <figcaption id="md-spectrum-caption" className={captionClass}>
-          <b>Figure 1.</b> Lightness spectrum of the image in the phones above on {app.name}’s dark page: the share of
-          pixels at each CIE <i>L</i>*, before (grey), after a plain inversion of every colour (amber) and after
-          Midnight Dimsum (blue). Dotted lines mark the page background, the page text and the white level <i>w</i> the
-          image was dimmed to. <i>Ȳ</i> is the mean luminance, as a multiple of the text’s. Change the image or the feed
-          and the curves follow.
+          <b>Figure 1.</b> Lightness spectrum of the image in the middle of the phones above, on {app.name}’s dark page:
+          the share of pixels at each CIE <i>L</i>*, before (grey), after a plain inversion of every colour (amber) and
+          after Midnight Dimsum (blue). Dotted lines mark the page background, the page text and the white level{' '}
+          <i>w</i> the image was dimmed to. <i>Ȳ</i> is the mean luminance, as a multiple of the text’s. The curves
+          follow the feed as it scrolls.
         </figcaption>
       </figure>
 

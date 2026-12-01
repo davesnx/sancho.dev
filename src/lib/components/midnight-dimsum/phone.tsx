@@ -1,11 +1,12 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, Ref } from 'react';
 import { useEffect, useRef } from 'react';
 
 import { css } from '@linaria/core';
 
 import type { App } from './apps';
+import type { Post } from './feed';
 import * as I from './icons';
 
 // Everything inside the phone is sized in cqw (1 % of the phone's width), so
@@ -71,7 +72,14 @@ const statusClass = css`
 
 const feedClass = css`
   flex: 1;
-  overflow: hidden;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 `;
 
 const topBarClass = css`
@@ -173,27 +181,6 @@ const tabsClass = css`
   }
 `;
 
-const plainClass = css`
-  padding: 3.2cqw 4cqw;
-  border-bottom: 1px solid var(--line);
-`;
-
-const pillClass = css`
-  display: inline-flex;
-  align-items: center;
-  gap: 1.4cqw;
-  padding: 1.2cqw 2.6cqw;
-  border-radius: 99px;
-  background: var(--line);
-  color: var(--fg);
-  font-size: 3.3cqw;
-
-  svg {
-    width: 4.2cqw;
-    height: 4.2cqw;
-  }
-`;
-
 function Media({ image, pending, className }: { image: ImageData | null; pending?: boolean; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -223,196 +210,62 @@ const Avatar = ({ hue, size }: { hue: number; size?: string }) => (
   />
 );
 
-function XFeed({ media, name }: { media: ReactNode; name: string }) {
-  return (
-    <>
-      <div className={topBarClass}>
-        <I.User />
-        <span>{name === 'Bluesky' ? 'Following' : 'For you'}</span>
-        <I.More />
-      </div>
-      <article className={postClass}>
-        <Avatar hue={210} />
-        <div>
-          <div className={nameClass}>
-            <b>Night owl</b>
-            <span>{name === 'Bluesky' ? '@nightowl.bsky.social' : '@nightowl'} · 2h</span>
-          </div>
-          <div>Weekly screen time, by hour. Guess when I stopped scrolling.</div>
-          <div className={roundedClass}>{media}</div>
-          <div className={actionsClass}>
-            <span>
-              <I.Reply /> 12
-            </span>
-            <span>
-              <I.Repost /> 48
-            </span>
-            <span>
-              <I.Heart /> 1.2K
-            </span>
-            {name === 'X' ? (
-              <span>
-                <I.Views /> 31K
-              </span>
-            ) : (
-              <span>
-                <I.More />
-              </span>
-            )}
-          </div>
-        </div>
-      </article>
-      <article className={postClass}>
-        <Avatar hue={330} />
-        <div>
-          <div className={nameClass}>
-            <b>Ana</b>
-            <span>@ana_codes · 3h</span>
-          </div>
-          <div>It is 1 am and the brightest thing in my room is someone’s screenshot of a white web page.</div>
-        </div>
-      </article>
-    </>
-  );
-}
+export type FeedItem = Post & { image: ImageData | null; pending?: boolean };
 
-function RedditFeed({ media }: { media: ReactNode }) {
+function PostView({ item }: { item: FeedItem }) {
   return (
-    <>
-      <div className={topBarClass}>
-        <span style={{ color: 'var(--accent)' }}>reddit</span>
-        <I.Search />
-      </div>
-      <article className={plainClass}>
+    <article className={postClass} data-sample={item.sample}>
+      <Avatar hue={item.hue} />
+      <div>
         <div className={nameClass}>
-          <b>r/dataisbeautiful</b>
-          <span>· 5h</span>
-        </div>
-        <div style={{ fontWeight: 700, fontSize: '4.4cqw', margin: '1.6cqw 0 0' }}>
-          [OC] My screen time by hour, one week
-        </div>
-        <div className={roundedClass}>{media}</div>
-        <div className={actionsClass} style={{ justifyContent: 'flex-start', gap: '2.4cqw' }}>
-          <span className={pillClass}>
-            <I.Up /> 4.2k <I.Down />
-          </span>
-          <span className={pillClass}>
-            <I.Reply /> 312
-          </span>
-          <span className={pillClass}>
-            <I.Share /> Share
+          <b>{item.author}</b>
+          <span>
+            @{item.handle} · {item.time}
           </span>
         </div>
-      </article>
-      <article className={plainClass}>
-        <div className={nameClass}>
-          <b>r/nightowls</b>
-          <span>· 7h</span>
-        </div>
-        <div style={{ fontWeight: 700, fontSize: '4.4cqw', marginTop: '1.6cqw' }}>
-          Does anyone else scroll with the brightness at zero?
-        </div>
-      </article>
-    </>
-  );
-}
-
-function InstagramFeed({ media }: { media: ReactNode }) {
-  return (
-    <>
-      <div className={topBarClass}>
-        <span style={{ fontStyle: 'italic', fontFamily: 'Georgia, serif', fontWeight: 600, fontSize: '5.6cqw' }}>
-          Instagram
-        </span>
-        <span style={{ display: 'flex', gap: '3.6cqw' }}>
-          <I.Heart />
-          <I.Send />
-        </span>
-      </div>
-      <article>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '2.4cqw',
-            padding: '2.6cqw 3.4cqw',
-          }}
-        >
-          <Avatar hue={20} size="8cqw" />
-          <b style={{ flex: 1 }}>nightowl</b>
-          <I.More style={{ width: '5cqw', height: '5cqw' }} />
-        </div>
-        {media}
-        <div className={actionsClass} style={{ color: 'var(--fg)', padding: '0 3.4cqw' }}>
-          <span style={{ gap: '3.4cqw' }}>
-            <I.Heart />
-            <I.Reply />
-            <I.Send />
-          </span>
-          <I.Bookmark />
-        </div>
-        <div style={{ padding: '2cqw 3.4cqw 0' }}>
-          <b>1,204 likes</b>
-          <div>
-            <b>nightowl</b> guess when I stopped scrolling
+        <div>{item.text}</div>
+        {item.sample && (
+          <div className={roundedClass}>
+            <Media image={item.image} pending={item.pending} />
           </div>
-          <div style={{ color: 'var(--sub)' }}>View all 48 comments</div>
+        )}
+        <div className={actionsClass}>
+          <span>
+            <I.Reply /> 12
+          </span>
+          <span>
+            <I.Repost /> 48
+          </span>
+          <span>
+            <I.Heart /> 1.2K
+          </span>
+          <span>
+            <I.Views /> 31K
+          </span>
         </div>
-      </article>
-    </>
+      </div>
+    </article>
   );
 }
 
-const tabs: Record<App['id'], ReactNode> = {
-  x: (
-    <>
-      <I.Home />
-      <I.Search />
-      <I.Bell />
-      <I.Mail />
-    </>
-  ),
-  bluesky: (
-    <>
-      <I.Home />
-      <I.Search />
-      <I.Reply />
-      <I.Bell />
-      <I.User />
-    </>
-  ),
-  reddit: (
-    <>
-      <I.Home />
-      <I.Search />
-      <I.Plus />
-      <I.Reply />
-      <I.Bell />
-    </>
-  ),
-  instagram: (
-    <>
-      <I.Home />
-      <I.Search />
-      <I.Plus />
-      <I.Heart />
-      <I.User />
-    </>
-  ),
-};
-
+/**
+ * An X feed in dark mode. The posts are rendered twice, so a scroller can loop:
+ * at `scrollHeight / 2` the second copy sits exactly where the first began.
+ */
 export function Phone({
   app,
-  image,
-  pending,
+  items,
   filter,
   label,
+  feedRef,
+  onScroll,
 }: {
   app: App;
-  image: ImageData | null;
-  pending?: boolean;
+  items: readonly FeedItem[];
   filter: string;
   label: string;
+  feedRef?: Ref<HTMLDivElement>;
+  onScroll?: () => void;
 }) {
   const vars = {
     '--bg': app.bg,
@@ -422,7 +275,6 @@ export function Phone({
     '--accent': app.accent,
     filter,
   } as CSSProperties;
-  const media = <Media image={image} pending={pending} />;
   return (
     <div className={shellClass} role="img" aria-label={label}>
       <div className={frameClass}>
@@ -435,17 +287,25 @@ export function Phone({
               <I.Battery style={{ width: '6.6cqw' }} />
             </span>
           </div>
-          <div className={feedClass}>
-            {app.id === 'reddit' ? (
-              <RedditFeed media={media} />
-            ) : app.id === 'instagram' ? (
-              <InstagramFeed media={media} />
-            ) : (
-              <XFeed media={media} name={app.name} />
-            )}
+          <div className={topBarClass}>
+            <I.User />
+            <span>For you</span>
+            <I.More />
+          </div>
+          <div ref={feedRef} className={feedClass} onScroll={onScroll} aria-hidden>
+            {[0, 1].map((copy) => (
+              <div key={copy}>
+                {items.map((item) => (
+                  <PostView key={`${copy}-${item.handle}`} item={item} />
+                ))}
+              </div>
+            ))}
           </div>
           <nav className={tabsClass} style={{ color: 'var(--fg)' }}>
-            {tabs[app.id]}
+            <I.Home />
+            <I.Search />
+            <I.Bell />
+            <I.Mail />
           </nav>
         </div>
       </div>
