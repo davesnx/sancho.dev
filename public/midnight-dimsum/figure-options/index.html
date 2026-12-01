@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midnight Dimsum: figure options</title>
+<meta name="robots" content="noindex">
+<style>
+:root { color-scheme: dark; --bg:#141414; --card:#1b1b1b; --line:#2c2c2c; --fg:#e8e8e8; --sub:#9a9a9a; --before:#c9c9c9; --after:#5aa9ff; --inv:#f0a04b; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 48px 20px 96px; }
+h1 { font-size: 1.6rem; margin: 0 0 .5rem; } h2 { font-size: 1.25rem; margin: 3.5rem 0 .4rem; }
+p { color: var(--sub); margin: .3rem 0 1rem; }
+figure { margin: 1rem 0 0; padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+figcaption { margin-top: 14px; font-size: .85rem; color: var(--sub); line-height: 1.55; }
+svg { display:block; width:100%; height:auto; font: 12px system-ui, sans-serif; }
+.math { font-family: "Times New Roman", serif; font-style: italic; font-size: 14px; }
+.trio { display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.trio img { width:100%; border-radius: 6px; display:block; } .trio span { display:block; font-size:.8rem; color:var(--sub); margin-top:6px; }
+.key { display:flex; gap:18px; flex-wrap:wrap; font-size:.8rem; color:var(--sub); margin-top:10px }
+.key i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:-1px }
+@media (max-width: 600px) { .trio { grid-template-columns: 1fr; } }
+</style></head><body><main>
+<h1>Midnight Dimsum: three figure options</h1>
+<p>Temporary page for picking a figure. All numbers are measured on the demo's nine images on X's dark page (#000 background, #e7e9ea text), with the engine the post ships.</p>
+
+<h2>1. Glare per image, before and after</h2>
+<p>For after the demo. The abstract's numbers, drawn with the reader's own images.</p>
+<figure><svg id="glare" viewBox="0 0 800 450" role="img" aria-label="Mean brightness of each image relative to the page, before and after"></svg>
+<div class="key"><span><i style="background:var(--before)"></i>Original</span><span><i style="background:var(--after)"></i>Midnight Dimsum</span></div>
+<figcaption><b>Figure 1.</b> Mean luminance of each image as a multiple of the page’s (the page’s mean is its background plus 10 % text), on a log scale. At 1× the image is as bright as the page around it; at 3× it fails T2. Every image starts between 3.9× and 11.4× and ends at 1.3× or less; the two photos stay closest to the page, because they are dimmed rather than inverted.</figcaption></figure>
+
+<h2>2. Transfer curves</h2>
+<p>For “How it works”, steps 2 and 3. What each method does to every grey, from black to white.</p>
+<figure><svg id="curves" viewBox="0 0 800 560" role="img" aria-label="Output lightness against input lightness for four transforms"></svg>
+<div class="key"><span><i style="background:#666"></i>Do nothing</span><span><i style="background:var(--inv)"></i>Plain invert, 255 − c</span><span><i style="background:var(--after)"></i>Midnight Dimsum, text zones</span><span><i style="background:#b38cff"></i>Midnight Dimsum, photos</span></div>
+<figcaption><b>Figure 2.</b> Output CIE <i>L</i>* against input <i>L</i>* for greys on X’s dark page. A plain inversion maps white paper to black, but every mid-tone lands in the middle too, which is why photos become negatives. In text zones Midnight Dimsum inverts only into the page’s own range, from the background (<i>L</i>* 0) to the text level, capped at #999. Photos keep their order and are scaled so that white lands at the white level <i>w</i>. It falls from brightness(.6) to brightness(.4) as the image gets lighter; it is drawn at .6, which is also #999.</figcaption></figure>
+
+<h2>3. The mask</h2>
+<p>For step 1. What counts as page and what counts as photo, before reading the rules.</p>
+<figure><div class="trio">
+<div><img src="chart.webp" alt="The chart screenshot"><span>Original</span></div>
+<div><img src="chart-mask.webp" alt="The same screenshot with the text zone tinted blue and the photo orange"><span>Text zone (blue) and photo (orange)</span></div>
+<div><img src="chart-out.webp" alt="The screenshot after Midnight Dimsum"><span>Result</span></div></div>
+<figcaption><b>Figure 3.</b> The text zone is the light, flat region touching the border, with the ink on it: the background, text, link and bars, 93 % of the image. The sunset photo sits inside the page, but it is textured rather than flat, so it stays a photo and is dimmed instead of inverted.</figcaption></figure>
+</main>
+<script>
+const ROWS = [{"name": "Chart", "before": 0.8757371795089985, "after": 0.018183365796906346, "p99b": 1, "p99a": 0.1092745865349889}, {"name": "Article", "before": 0.8600964194315883, "after": 0.02636758326304979, "p99b": 1, "p99a": 0.2608252801867392}, {"name": "Code", "before": 0.9287357397922353, "after": 0.004219333668986732, "p99b": 1, "p99a": 0.1190384119285809}, {"name": "Map", "before": 0.827430897586039, "after": 0.023172889366201644, "p99b": 1, "p99a": 0.20608201530628178}, {"name": "Chat", "before": 0.9165029860400282, "after": 0.004281385716747669, "p99b": 1, "p99a": 0.08468518240049408}, {"name": "Diagram", "before": 0.8793270222695486, "after": 0.019883176149484236, "p99b": 1, "p99a": 0.23930162800646126}, {"name": "Snowy photo", "before": 0.7723337505881384, "after": 0.09836113489265295, "p99b": 0.9962264670008207, "p99a": 0.12158593904391078}, {"name": "FUUU comic", "before": 0.8109135386396923, "after": 0.03690142900721256, "p99b": 1, "p99a": 0.2608252801867392}, {"name": "Landscape", "before": 0.3189081278860786, "after": 0.10511054128116917, "p99b": 0.9067817869161562, "p99a": 0.2714825985287552}];
+const lin = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+const enc = y => y <= 0.0031308 ? 12.92 * y : 1.055 * y ** (1 / 2.4) - 0.055;
+const lstar = y => y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : y * 24389 / 27;
+const fromL = L => L > 8 ? ((L + 16) / 116) ** 3 : L * 27 / 24389;
+const k1 = 0.206, k2 = 0.03, k3 = (1 + k1) / (1 + k2);
+const toe = x => 0.5 * (k3 * x - k1 + Math.sqrt((k3 * x - k1) ** 2 + 4 * k2 * k3 * x));
+const toeInv = x => (x * x + k1 * x) / (k3 * (x + k2));
+const hexY = h => { const c = [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16) / 255)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const NS = 'http://www.w3.org/2000/svg';
+const el = (parent, tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; parent.appendChild(e); return e; };
+
+// 1. glare
+{
+  const svg = document.getElementById('glare');
+  const yText = hexY('#e7e9ea'), yPage = Math.max(0.02, 0 * 0.9 + yText * 0.1);
+  const L = 140, R = 780, T = 50, B = 410, lo = Math.log10(0.03), hi = Math.log10(20);
+  const X = v => L + (Math.log10(v) - lo) / (hi - lo) * (R - L);
+  const rowH = (B - T) / ROWS.length;
+  for (const v of [0.03, 0.1, 0.3, 1, 3, 10]) {
+    el(svg, 'line', { x1: X(v), x2: X(v), y1: T, y2: B, stroke: v === 1 || v === 3 ? '#555' : '#262626', 'stroke-dasharray': v === 3 ? '4 4' : 'none' });
+    el(svg, 'text', { x: X(v), y: B + 18, fill: '#8a8a8a', 'text-anchor': 'middle' }, v + '×');
+  }
+  el(svg, 'text', { x: X(1), y: T - 14, fill: '#bbb', 'text-anchor': 'middle' }, 'as bright as the page');
+  el(svg, 'text', { x: X(3), y: T - 30, fill: '#bbb', 'text-anchor': 'middle' }, 'T2 limit, 3×');
+  el(svg, 'text', { x: (L + R) / 2, y: B + 38, fill: '#9a9a9a', 'text-anchor': 'middle' }, 'mean luminance ÷ the page’s mean');
+  ROWS.forEach((r, k) => {
+    const y = T + rowH * (k + 0.5), a = r.before / yPage, b = r.after / yPage;
+    el(svg, 'text', { x: L - 12, y: y + 4, fill: '#ddd', 'text-anchor': 'end' }, r.name);
+    el(svg, 'line', { x1: X(b), x2: X(a), y1: y, y2: y, stroke: '#3a3a3a', 'stroke-width': 3, 'stroke-linecap': 'round' });
+    el(svg, 'circle', { cx: X(a), cy: y, r: 6, fill: 'var(--before)' });
+    el(svg, 'circle', { cx: X(b), cy: y, r: 6, fill: 'var(--after)' });
+    el(svg, 'text', { x: X(a) + 10, y: y + 4, fill: '#8a8a8a' }, a.toFixed(1) + '×');
+    el(svg, 'text', { x: X(b) - 10, y: y + 4, fill: '#8a8a8a', 'text-anchor': 'end' }, b.toFixed(2) + '×');
+  });
+}
+
+// 2. transfer curves
+{
+  const svg = document.getElementById('curves');
+  const L0 = 90, R = 770, T = 20, B = 500, X = v => L0 + v / 100 * (R - L0), Y = v => B - v / 100 * (B - T);
+  for (const v of [0, 20, 40, 60, 80, 100]) {
+    el(svg, 'line', { x1: X(v), x2: X(v), y1: T, y2: B, stroke: '#262626' }); el(svg, 'line', { x1: L0, x2: R, y1: Y(v), y2: Y(v), stroke: '#262626' });
+    el(svg, 'text', { x: X(v), y: B + 18, fill: '#8a8a8a', 'text-anchor': 'middle' }, v);
+    el(svg, 'text', { x: L0 - 10, y: Y(v) + 4, fill: '#8a8a8a', 'text-anchor': 'end' }, v);
+  }
+  el(svg, 'text', { x: (L0 + R) / 2, y: B + 44, fill: '#bbb', 'text-anchor': 'middle', class: 'math' }, 'input L*  (black → white)');
+  el(svg, 'text', { x: 24, y: (T + B) / 2, fill: '#bbb', 'text-anchor': 'middle', class: 'math', transform: `rotate(-90 24 ${(T + B) / 2})` }, 'output L*');
+  const wY = lin(0.6), capL = lstar(wY);
+  el(svg, 'line', { x1: L0, x2: R, y1: Y(capL), y2: Y(capL), stroke: '#777', 'stroke-dasharray': '4 4' });
+  el(svg, 'text', { x: R - 4, y: Y(capL) - 6, fill: '#bbb', 'text-anchor': 'end', class: 'math' }, 'text cap = w = #999');
+  const bgToe = toe(Math.cbrt(hexY('#000000'))), txToe = Math.min(toe(Math.cbrt(hexY('#e7e9ea'))), toe(Math.cbrt(wY)));
+  const curves = [
+    ['#666', L => L],
+    ['var(--inv)', L => lstar(lin(1 - enc(fromL(L))))],
+    ['#b38cff', L => lstar(fromL(L) * wY)],
+    ['var(--after)', L => { const t = 1 - toe(Math.cbrt(fromL(L))); return lstar(toeInv(bgToe + t * (txToe - bgToe)) ** 3); }],
+  ];
+  for (const [color, f] of curves) {
+    let d = ''; for (let L = 0; L <= 100; L += 0.5) d += (L ? 'L' : 'M') + X(L).toFixed(1) + ' ' + Y(Math.max(0, f(L))).toFixed(1);
+    el(svg, 'path', { d, fill: 'none', stroke: color, 'stroke-width': color === '#666' ? 1.5 : 3, 'stroke-linejoin': 'round' });
+  }
+  ['text zones:', 'black ink → text grey,', 'white paper → background'].forEach((t, k) => el(svg, 'text', { x: X(3), y: Y(37) + k * 16, fill: 'var(--after)' }, t));
+  el(svg, 'text', { x: X(97), y: Y(70), fill: '#b38cff', 'text-anchor': 'end' }, 'photos: order kept, white → w');
+  el(svg, 'text', { x: X(14), y: Y(92), fill: 'var(--inv)' }, 'a mid-grey stays mid-grey: photos become negatives');
+}
+</script></body></html>
