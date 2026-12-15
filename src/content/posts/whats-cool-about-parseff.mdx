@@ -1,0 +1,278 @@
+---
+title: "What's cool about Parseff"
+description: "What happens to warnings, errors and buffered input when an OCaml parser changes its mind? A look inside Parseff."
+publishedAt: "2026-12-15"
+published: false
+tags:
+  - "OCaml"
+  - "Parsing"
+  - "parseff"
+---
+
+Imagine you're deprecating a function called `log` in favour of `debug`. You want to warn people who call it, but `log` is also a perfectly fine name for a variable.
+
+```
+log();
+log;
+```
+
+If you try to parse a function call first, by the time you've read `log` on the second line you might have already emitted a warning. Then you look for `(`, find `;` and try parsing a variable instead. The variable parses fine. What happens to the warning?
+
+Now take the first line and delete one character.
+
+```
+log(;
+```
+
+This time both parsers fail. The last one you tried says there's a `;` missing after `log`. There's a `;` right there!
+
+For `log;` I want the warning to disappear. For `log(;` the failed attempt to parse a call is the most useful piece of information I have.
+
+So what should a parser forget?
+
+I've been working on [Parseff](https://github.com/davesnx/parseff), a parser combinator library for OCaml 5. One of the most interesting problems in building it has been figuring out how to undo the consequences of a failed attempt without forgetting what we learned from it.
+
+## A parser is a function
+
+Here's a parser for a binary message. The first byte tells us what kind of message it is, the next two tell us how many bytes to read.
+
+```ocaml
+open Parseff
+
+let message () =
+  let tag = any_uint8 () in
+  let length = BE.any_uint16 () in
+  let payload = take length in
+  (tag, payload)
+```
+
+The type OCaml infers for `message` is `unit -> int * string`. More generally, a parser is a `unit -> 'a`.
+
+I like the `take length` bit. How much input to parse depends on a value we've just parsed. In a library like [Angstrom](https://github.com/inhabitedtype/angstrom) I'd use a monadic bind here. In Parseff, `let` does the sequencing and `take length` gives me a string.
+
+If two rules in my grammar refer to each other I use `let rec ... and ...`. If I want to decide what to parse based on `tag`, I use `match`. And if I want a list of messages, I can pass `message` to `many`.
+
+There's a tradeoff. You can't tell from the type that `message` reads input, or even that you need to run it inside a parser. Also, good luck inspecting an arbitrary OCaml function to tell me which bytes it can start with. A library with an explicit representation of the grammar has more information to work with.
+
+## Who owns the read loop?
+
+Let's split a message in a slightly inconvenient place, halfway through the length.
+
+```ocaml
+let input = "\x01\x00\x03abc"
+
+let in_memory = parse input message
+
+let source = Source.of_seq (List.to_seq ["\x01\x00"; "\x03abc"])
+let pull = Source.parse source message
+```
+
+Both return `Ok (1, "abc")`. In the second case, `BE.any_uint16` needs another byte and the parser can ask the source for it.
+
+What if you're inside a callback and you have to **return** before the next chunk can arrive?
+
+```ocaml
+let parser = Push.parse message
+let first = Push.feed parser "\x01\x00"
+let second = Push.feed parser "\x03abc"
+```
+
+`first` is `Push.Await`. `second` is `Push.Done (Ok ((1, "abc"), ""))`. The extra empty string is what was left of the last chunk.
+
+Where did `tag` live between those two calls?
+
+In the suspended OCaml computation. When the push parser runs out of input it [performs an effect called `Need`](https://github.com/davesnx/parseff/blob/1039aad99fbedd8386b5fe0ef8fb32bd1a94b1dd/lib/parseff.ml#L8534-L8647). The handler saves the continuation and returns control to the caller. `feed` resumes it with the next chunk. We don't have to start `message` again just because a number happened to cross a chunk boundary.
+
+One detail I find funny about Parseff is how little of it needs an effect handler. `parse` and `Source.parse` don't install one. The active parser state lives in domain-local storage, a mismatch raises an internal exception, and the push runner uses [OCaml's effect handlers](https://ocaml.org/manual/5.3/effects.html) for the bit where we actually need to suspend a function call.
+
+## What does backtracking undo?
+
+Back to `log`. Let's implement the smallest possible version of that language. Calls have no arguments and names are lowercase ASCII letters.
+
+```ocaml
+type custom_error += Deprecated_log
+type statement = Call of string | Variable of string
+
+let name () =
+  take_while ~at_least:1 ~label:"name" (fun c -> c >= 'a' && c <= 'z')
+
+let call calls () =
+  let start = position () in
+  let id = name () in
+  Ref.set calls (id :: Ref.get calls);
+  if id = "log" then warn ~from:start Deprecated_log;
+  literal "();";
+  Call id
+
+let variable () =
+  let id = name () in
+  let _ = char ';' in
+  Variable id
+
+let statement calls () =
+  or_ (call calls) variable
+```
+
+Yes, I'd move the warning after the opening parenthesis too. I put it there on purpose. In a bigger grammar the code emitting the warning might be three function calls away from the `or_` that decides to backtrack.
+
+```ocaml
+let calls = Ref.create []
+let diagnostics = Diagnostics.create ()
+let result = parse ~diagnostics "log;" (statement calls)
+```
+
+`result` is `Ok (Variable "log")`. `Ref.get calls` is `[]` and `Diagnostics.length diagnostics` is `0`.
+
+When `or_` tries its first argument, Parseff [saves three things](https://github.com/davesnx/parseff/blob/1039aad99fbedd8386b5fe0ef8fb32bd1a94b1dd/lib/parseff.ml#L836-L852): the input position, how far we are in a log of writes, and the number of diagnostics. To try the second argument it moves the cursor back, undoes the writes and drops the new diagnostics.
+
+There's no copy of the list of calls at every `or_`. `Parseff.Ref` keeps enough information to restore the previous binding. This is similar to the trail used to undo variable bindings in Prolog.
+
+The distinction between `Ref.create` and OCaml's `ref` matters. With a regular `ref`, we'd have a call to `log` in a program with no calls. And if you put a mutable hash table inside a `Parseff.Ref` and mutate the table, restoring the binding will give you back the very same mutated table.
+
+## A failed parser can be useful
+
+Try `log(;` with the same grammar.
+
+```
+log(;
+    ^ call got this far
+   ^ variable got this far
+```
+
+The call parser matched `(` and expected the remaining `");"`. The variable parser expected `';'` one byte earlier. We rolled back the warning and the write, but kept the failure that got furthest. When alternatives fail at the same position, Parseff merges their expectations. On `log?` both parsers have something useful to say:
+
+```
+1:4: [error] expected ';' or "();", found '?'
+1 | log?
+  |    ^
+```
+
+This comes up even when your input is perfectly valid. How does `many digit` know it's done reading `123,`? `digit` fails on the comma.
+
+I don't want to allocate an error with a source excerpt every time I finish reading a number. The [code that records a mismatch](https://github.com/davesnx/parseff/blob/1039aad99fbedd8386b5fe0ef8fb32bd1a94b1dd/lib/parseff.ml#L2101-L2154) updates the failure information and raises `Fail` with `raise_notrace`. Building an error value and rendering it are separate operations.
+
+There are [allocation tests](https://github.com/davesnx/parseff/blob/1039aad99fbedd8386b5fe0ef8fb32bd1a94b1dd/test/test_allocations.ml#L94-L134) for this. After warming up, the tests allow **zero minor heap words** for `many` and `sep_by` stopping on the first mismatch and for `or_` falling back to a constant. That's a much narrower claim than saying that parsing a list is free. You still need to allocate the list.
+
+## When do we know it's a call?
+
+As soon as we see `(`. There's nothing the variable parser can do for us after that. Let's replace `literal "();";` in `call` with this:
+
+```ocaml
+let _ = char '(' in
+cut ();
+let _ = char ')' in
+let _ = char ';' in
+```
+
+And give each statement a scope:
+
+```ocaml
+let statement calls () =
+  context "statement" (fun () -> or_ (call calls) variable)
+```
+
+Why have both `commit` and `cut`? Try parsing as many statements as possible, allowing some input to be left over:
+
+```ocaml
+let program () = many (statement (Ref.create []))
+let result = parse ~consume:`Partial "x;log(;" program
+```
+
+With `commit ()` in place of `cut ()`, we've decided which side of `or_` to take. The enclosing `many` can still decide it has reached the end of the list. We get `Ok [Variable "x"]` and leave `log(;` unread.
+
+With `cut ()`, we've decided we're inside a statement. If that statement fails, `many` can't turn the broken call into the end of the program. We get an error at the second `;`, where the `)` should be.
+
+The `Partial` matters here. By default `parse` requires the whole input, so leaving `log(;` unread would also fail the parse and we'd lose the distinction in this example.
+
+## When is it OK to fix the input?
+
+Suppose I want to use the same parser in an editor. I'd like to report the missing `)` and still be able to do something useful with the statement that follows.
+
+There's a fairly annoying bug you can introduce here. If the call parser is allowed to insert **both** missing parentheses, `log;` becomes `log();` with two errors and a deprecation warning. It was a perfectly valid program before we added error recovery.
+
+That's why Parseff's [recovery combinators](https://davesnx.github.io/parseff/main/guides/error-recovery/) check whether there's still an open choice. Give the variable parser a chance before trying to fix the call.
+
+After the `cut`, we can replace the closing parenthesis parser with:
+
+```ocaml
+let _ = require (fun () -> char ')') (fun _ -> ')') in
+```
+
+With a diagnostics collector, `log(;x;` now gives us a call and a variable, a warning about `log` and an error about the missing `)`. `require` leaves the `;` alone so the next line of our parser can consume it. Without the collector the same grammar fails at the missing `)`.
+
+Sometimes one missing token is a bit optimistic. `recover` lets you skip to a synchronisation point and return a hole in the AST. `list` can do that for individual elements. Underneath there's `capture`, which lets you get a failure back as a `result` and decide what to do with it.
+
+## How much of the input can we throw away?
+
+Let's say you're reading from a socket. You just read a megabyte. Can you free the first byte?
+
+If there's a choice at the beginning of that megabyte and you might still try the other branch, you have a problem. You can't ask the socket to go back.
+
+This gives `commit` a second job. Once the parser promises it won't go back to a particular choice, the streaming buffer no longer needs to keep bytes **on behalf of that choice**. An outer choice or a parser building a single big string may still need them.
+
+Parseff puts a limit on this history, `backtrack_window`, which defaults to 64 KiB. If the grammar needs more, you get `Backtrack_window_exceeded`. It's a limit on buffered history, not on the size of your AST or the total memory your program uses.
+
+There's a nice consequence of looking at streaming this way. Consider a JSON array with a few million objects. Instead of returning a list of objects, I want to call a function for each one.
+
+```ocaml
+let top_array f () =
+  ws ();
+  token '[';
+  Iter.sep_by value (fun () -> token ',') f;
+  let _ = char ']' in
+  ws ()
+```
+
+This is from the [streaming JSON example](https://github.com/davesnx/parseff/blob/1039aad99fbedd8386b5fe0ef8fb32bd1a94b1dd/examples/streaming_json_array/main.ml). `value` is an ordinary recursive JSON parser. The example generates objects, counts them and adds up their ids, with a 4 KiB backtracking window.
+
+```bash
+$ dune exec examples/streaming_json_array/main.exe -- 20000
+elements=20000 sum_of_ids=199990000
+```
+
+What if `f` has already inserted an object into a database and the last `]` is missing?
+
+The parse can still fail. The insert has happened. Before calling `f`, `Iter` seals the open backtracking frames so we can't rewind past an object we've handed to you. If you need the entire import to be atomic, you'll still need a database transaction.
+
+## Making the same parser faster
+
+In the little language above I wrote `name` with a predicate. On stock OCaml, calling a function for each byte can get expensive on long runs. If that shows up in a profile, I can build a lookup table once:
+
+```ocaml
+let lowercase = Charset.of_predicate (fun c -> c >= 'a' && c <= 'z')
+
+let name () =
+  take_while_in ~at_least:1 ~label:"name" lowercase
+```
+
+It's a 256-byte table. For the three characters in `log` I'd stick to the predicate.
+
+If copying each name into a new string is the expensive bit, `Slice.take_while_in` can give me a view into the input instead. That's for in-memory parsing, where keeping one name can keep the entire input string alive. With `Source.parse` the slice owns a copy so it can outlive the streaming buffer.
+
+If I'm scanning a lot of separated fields, `Slice.sep_by_take` fuses the scan and the separator handling into a single loop.
+
+I like being able to make that decision for one rule. The rest of the grammar can carry on using `or_`, `many` and regular OCaml functions.
+
+## Testing the combinators against each other
+
+I can write a test for `log(;` and check where the caret goes. How many of those tests would I need to feel comfortable changing the code that restores a rewind point?
+
+One of my favourite files in the repo is [test_differential.ml](https://github.com/davesnx/parseff/blob/1039aad99fbedd8386b5fe0ef8fb32bd1a94b1dd/test/test_differential.ml). It's also where you'll find something I told you we didn't need at the beginning of the post: an explicit representation of a grammar.
+
+The test generates grammars as data so it can run them through a small reference interpreter and through Parseff. It generates inputs too. A choice can contain a lookahead, which can contain a write to a `Ref`, a warning and a `cut`. The test compares results, diagnostics and the final value of the cell. It also runs the parser with tracing and feeds it chunks of different sizes through the pull and push APIs.
+
+There's a particularly useful [check for small windows](https://github.com/davesnx/parseff/blob/1039aad99fbedd8386b5fe0ef8fb32bd1a94b1dd/test/test_differential.ml#L1371-L1386). If the streaming parser runs out of space, but the model says a smaller window would have been enough, the test fails. You can get every answer right on a string and still be holding on to bytes you should have thrown away.
+
+## What's new here?
+
+Handwritten recursive descent has been around forever. [Parsec](https://hackage.haskell.org/package/parsec) has a lot to say about errors and backtracking. Prolog has cuts and a trail. [Angstrom](https://github.com/inhabitedtype/angstrom) does incremental parsing and lets you commit to release input. I wouldn't claim any of those ideas as new.
+
+What interests me is how they interact. The same decision, "we've seen a `(`, this is a call", tells us when to stop trying other interpretations, when it's OK to suggest a fix and when we can let go of some input.
+
+If I were to turn this into a paper, these are the three questions I'd want to answer:
+
+1. How much of the expressiveness of parser combinators can we get from ordinary functions without representing every parser as a continuation? What do we lose by making the grammar opaque?
+2. Can we give a single set of backtracking rules that explains which writes to undo, which failures to remember, when to recover and which bytes to keep?
+3. Can we use effect handlers for incremental parsing without making the in-memory and pull parsers pay for suspension? How would we measure that cost in isolation?
+
+I'd be particularly interested in prior work on the second question. If you've seen a good account of why the warning for `log;` should disappear but the failure at `log(;` should survive, [I'd love to read it](/about).
